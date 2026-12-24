@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nick-App">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="dark light">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Nick-App</title>
+<style>
+:root{--bg:#101312;--card:#1b201e;--line:#2e3532;--text:#eef2ef;--muted:#9aa59f;--accent:#e8a33d;--on:#1a1204;--plus:#6fcf97;--minus:#ff8a7a}
+@media (prefers-color-scheme:light){:root{--bg:#f3f5f3;--card:#fff;--line:#d9dfdb;--text:#161b18;--muted:#5d6862;--accent:#a86400;--on:#fff;--plus:#1c7a45;--minus:#b93a2a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 100px)}
+h1{font-size:32px;margin:0 0 18px;letter-spacing:-.02em}
+h2{font-size:18px;margin:26px 0 10px}
+p{color:var(--muted);margin:6px 0 14px}
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-height:58px;background:none;border:0;color:var(--muted);font:600 14px system-ui}
+nav button.on{color:var(--accent)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{min-height:130px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--text);font:inherit;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font-size:20px}.tile span{color:var(--muted);font-size:15px}
+form{display:grid;gap:10px}
+input,select{width:100%;min-height:50px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.btn{min-height:50px;border:0;border-radius:12px;background:var(--accent);color:var(--on);font:600 17px system-ui;width:100%}
+.btn.alt{background:var(--card);color:var(--text);border:1px solid var(--line);margin-top:10px}
+.row{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--line)}
+.row label{flex:1;display:flex;align-items:center;gap:12px;min-height:54px;overflow-wrap:anywhere}
+.row input[type=checkbox]{width:24px;min-height:24px;flex:none;accent-color:var(--accent)}
+.row .grow{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block;color:var(--muted)}
+.del{width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:22px}
+.done{color:var(--muted);text-decoration:line-through}
+.sum{font-size:36px;font-weight:700;font-variant-numeric:tabular-nums}
+.plus{color:var(--plus)}.minus{color:var(--minus)}
+.item{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);font:inherit;padding:0}
+.item small{display:block;color:var(--muted)}
+.fotos{display:grid;gap:12px;margin:12px 0}.fotos img{width:100%;border-radius:12px;display:block}
+.code{background:#fff;color:#000;border-radius:12px;padding:20px 12px;text-align:center;margin:12px 0}.code svg{width:100%;height:110px;display:block;margin-bottom:8px}
+.feld{margin:14px 0;overflow-wrap:anywhere;white-space:pre-wrap}.feld small{display:block;color:var(--muted)}
+.btn.weg{color:var(--minus)}
+textarea{width:100%;min-height:90px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#voll{position:fixed;inset:0;background:#000;z-index:9;display:flex;align-items:center}#voll img{width:100%;max-height:100%;object-fit:contain}
+body.verdeckt main{visibility:hidden}body.verdeckt #voll{display:none}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<nav id="nav"></nav>
+<script>
+const KEY = 'nick-app';
+const leer = () => ({ airsoft: [], finanzen: [], backup: null });
+let db = leer();
+try { db = { ...leer(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { alert('Speichern hat nicht geklappt. Bitte ein Backup machen.'); }
+}
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const euro = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const datum = d => d.split('-').reverse().join('.');
+const heute = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const saldo = () => db.finanzen.reduce((s, x) => s + x.cent, 0);
+
+// ---- Tresor: Einträge und Fotos liegen AES-verschlüsselt in IndexedDB ----
+const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const idb = new Promise((ok, nein) => {
+  const q = indexedDB.open('nick-app-tresor', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('t', { keyPath: 'id' });
+  q.onsuccess = () => ok(q.result); q.onerror = () => nein(q.error);
+});
+idb.catch(() => {});
+async function store(mode, fn) {
+  const d = await idb;
+  return new Promise((ok, nein) => { const tx = d.transaction('t', mode), q = fn(tx.objectStore('t')); tx.oncomplete = () => ok(q && q.result); tx.onerror = tx.onabort = () => nein(tx.error); });
+}
+const alleRoh = () => store('readonly', s => s.getAll());
+const tresor = { meta: null, key: null, liste: [], ansicht: 'liste', id: null, entwurf: null };
+async function schluessel(pw, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function zu(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))) };
+}
+const auf = async (key, x) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(x.iv) }, key, unb64(x.data))));
+function sperren() { Object.assign(tresor, { key: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); const v = $('#voll'); if (v) v.remove(); }
+async function metaLaden() { tresor.meta = await store('readonly', s => s.get('meta')) || null; }
+
+function bildKlein(file) {
+  return new Promise((ok, nein) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); nein(new Error('Bild')); };
+    img.src = url;
+  });
+}
+const C128 = '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+function strichcode(art, s) {
+  let bits = '';
+  if (art === 'ean') {
+    if (!/^\d{13}$/.test(s) || [...s].reduce((a, c, i) => a + c * (i % 2 ? 3 : 1), 0) % 10) return '';
+    const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+    const R = d => L[d].replace(/./g, c => 1 - c), G = d => [...R(d)].reverse().join('');
+    const P = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][s[0]];
+    bits = '101' + [...P].map((p, i) => p === 'L' ? L[s[i + 1]] : G(s[i + 1])).join('') + '01010' + [...s.slice(7)].map(R).join('') + '101';
+  } else {
+    if (!/^[ -~]{1,40}$/.test(s)) return '';
+    const w = [104, ...[...s].map(c => c.charCodeAt(0) - 32)];
+    w.push(w.reduce((a, x, i) => a + x * (i || 1), 0) % 103, 106);
+    bits = w.map(x => [...C128[x]].map((n, i) => (i % 2 ? '0' : '1').repeat(n)).join('')).join('');
+  }
+  const b = bits.length + 20;
+  return `<svg viewBox="0 0 ${b} 50" preserveAspectRatio="none" shape-rendering="crispEdges">${[...bits.matchAll(/1+/g)].map(m => `<rect x="${m.index + 10}" width="${m[0].length}" height="50"/>`).join('')}</svg>`;
+}
+const ARTEN = { ausweis: 'Ausweise', karte: 'Kundenkarten', daten: 'Weitere Daten' };
+const vorschau = () => tresor.entwurf.fotos.map((f, i) => `<div><img src="${esc(f)}" alt="Foto ${i + 1}"><button type="button" class="btn alt weg" data-act="t-fotoweg" data-i="${i}">Foto entfernen</button></div>`).join('');
+function tresorView() {
+  const T = tresor;
+  if (!T.meta) return `<h1>Persönlich</h1><p>Hier kommen Ausweise, Kundenkarten und andere Daten rein. Alles wird mit deinem Passwort verschlüsselt.</p><p><b>Vergisst du das Passwort, sind die Daten weg. Es gibt kein Zurücksetzen.</b></p>
+    <form data-form="t-neu"><input type="password" name="pw" placeholder="Passwort, mind. 8 Zeichen" minlength="8" autocomplete="new-password" required><input type="password" name="pw2" placeholder="Passwort wiederholen" autocomplete="new-password" required><button class="btn">Bereich einrichten</button></form>`;
+  if (!T.key) return `<h1>Persönlich</h1><p>Der Bereich ist gesperrt.</p><form data-form="t-auf"><input type="password" name="pw" placeholder="Passwort" autocomplete="current-password" required><button class="btn">Entsperren</button></form>`;
+  if (T.ansicht === 'form') {
+    const e = T.entwurf, o = (v, n, w) => `<option value="${v}" ${v === w ? 'selected' : ''}>${n}</option>`;
+    return `<h1>${T.id ? 'Bearbeiten' : 'Neuer Eintrag'}</h1><form data-form="t-eintrag">
+      <select name="art" aria-label="Art">${o('ausweis', 'Ausweis / Führerschein', e.art)}${o('karte', 'Kundenkarte', e.art)}${o('daten', 'Weitere Daten', e.art)}</select>
+      <input name="name" placeholder="Name, z. B. MediaMarkt" value="${esc(e.name)}" required maxlength="60">
+      <input name="nummer" placeholder="Nummer (optional)" value="${esc(e.nummer)}" maxlength="40" autocomplete="off">
+      <select name="code" aria-label="Strichcode">${o('', 'Kein Strichcode', e.code)}${o('ean', 'Strichcode EAN-13 (13 Ziffern)', e.code)}${o('128', 'Strichcode Code 128', e.code)}</select>
+      <label>Gültig bis (optional)<input name="bis" type="date" value="${esc(e.bis)}"></label>
+      <textarea name="notiz" placeholder="Notiz (optional)" maxlength="2000">${esc(e.notiz)}</textarea>
+      <div class="fotos" id="vorschau">${vorschau()}</div>
+      <button type="button" class="btn alt" data-act="t-foto">Foto aufnehmen oder auswählen</button><input type="file" id="tfoto" accept="image/*" hidden>
+      <button class="btn">Speichern</button></form><button class="btn alt" data-act="t-zurueck">Abbrechen</button>`;
+  }
+  const x = T.ansicht === 'detail' && T.liste.find(x => x.id === T.id);
+  if (x) {
+    const svg = x.code && strichcode(x.code, x.nummer), feld = (n, v) => v ? `<div class="feld"><small>${n}</small>${esc(v)}</div>` : '';
+    return `<h1>${esc(x.name)}</h1>${svg ? `<div class="code">${svg}${esc(x.nummer)}</div>` : feld('Nummer', x.nummer)}
+      ${feld('Gültig bis', x.bis && datum(x.bis))}${feld('Notiz', x.notiz)}
+      <div class="fotos">${x.fotos.map((f, i) => `<img src="${esc(f)}" data-voll="${i}" alt="Foto ${i + 1}">`).join('')}</div>
+      <button class="btn" data-act="t-zurueck">Zurück</button><button class="btn alt" data-act="t-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="t-loeschen">Löschen</button>`;
+  }
+  return `<h1>Persönlich</h1><button class="btn" data-act="t-neu">Neuer Eintrag</button>
+    ${Object.entries(ARTEN).map(([k, n]) => { const l = T.liste.filter(x => x.art === k).sort((a, b) => a.name.localeCompare(b.name, 'de')); return l.length ? `<h2>${n}</h2>` + l.map(x => `<button class="item" data-act="t-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}${x.bis ? `<small>${x.bis < heute() ? 'Abgelaufen am' : 'Gültig bis'} ${esc(datum(x.bis))}</small>` : ''}</span></button>`).join('') : ''; }).join('') || '<p>Noch nichts eingetragen.</p>'}
+    <button class="btn alt" data-act="t-sperren">Jetzt sperren</button>`;
+}
+async function tresorKlick(b) {
+  const T = tresor, a = b.dataset.act;
+  if (a === 't-foto') return $('#tfoto').click();
+  if (a === 't-fotoweg') { T.entwurf.fotos.splice(+b.dataset.i, 1); $('#vorschau').innerHTML = vorschau(); return; }
+  if (a === 't-neu') { T.id = null; T.entwurf = { art: 'ausweis', name: '', nummer: '', code: '', bis: '', notiz: '', fotos: [] }; T.ansicht = 'form'; }
+  if (a === 't-zeig') { T.id = b.dataset.id; T.ansicht = 'detail'; }
+  if (a === 't-bearbeiten') { const x = T.liste.find(x => x.id === T.id); T.entwurf = { ...x, fotos: [...x.fotos] }; T.ansicht = 'form'; }
+  if (a === 't-zurueck') { T.ansicht = T.ansicht === 'form' && T.id ? 'detail' : 'liste'; T.entwurf = null; }
+  if (a === 't-sperren') sperren();
+  if (a === 't-loeschen') {
+    if (!confirm('Eintrag mit Fotos endgültig löschen?')) return;
+    try { await store('readwrite', s => s.delete(T.id)); } catch (e) { return alert('Löschen hat nicht geklappt.'); }
+    T.liste = T.liste.filter(x => x.id !== T.id); T.ansicht = 'liste';
+  }
+  render(); scrollTo(0, 0);
+}
+async function tresorSubmit(form, f) {
+  const T = tresor, knopf = form.querySelector('.btn:not([type=button])');
+  if (knopf.disabled) return;
+  knopf.disabled = true;
+  try {
+    if (form.dataset.form === 't-neu') {
+      if (f.pw !== f.pw2) return alert('Die Passwörter sind nicht gleich.');
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16))), key = await schluessel(f.pw, salt);
+      const meta = { id: 'meta', salt, ...await zu(key, 'ok') };
+      await store('readwrite', s => s.put(meta)); T.meta = meta; T.key = key;
+    } else if (form.dataset.form === 't-auf') {
+      const key = await schluessel(f.pw, T.meta.salt);
+      try { await auf(key, T.meta); } catch (e) { return alert('Falsches Passwort.'); }
+      const liste = [];
+      for (const x of await alleRoh()) if (x.id !== 'meta') liste.push({ ...await auf(key, x), id: x.id });
+      T.liste = liste; T.key = key;
+    } else {
+      const x = { art: f.art, name: f.name.trim(), nummer: f.nummer.trim(), code: f.code, bis: f.bis, notiz: f.notiz.trim(), fotos: T.entwurf.fotos };
+      if (!x.name) return;
+      if (x.code && !strichcode(x.code, x.nummer)) return alert(x.code === 'ean' ? 'Für EAN-13 braucht es eine gültige 13-stellige Nummer. Sonst „Code 128“ oder „Kein Strichcode“ wählen.' : 'Für den Strichcode bitte eine Nummer ohne Umlaute eintragen.');
+      const i = T.id || id(), roh = { id: i, ...await zu(T.key, x) };
+      await store('readwrite', s => s.put(roh));
+      T.liste = [...T.liste.filter(y => y.id !== i), { ...x, id: i }]; T.id = i; T.ansicht = 'detail'; T.entwurf = null;
+    }
+    render(); scrollTo(0, 0);
+  } catch (e) { alert('Das hat nicht geklappt. Es wurde nichts gespeichert.'); }
+  finally { knopf.disabled = false; }
+}
+let versteckt = 0;
+document.addEventListener('visibilitychange', () => {
+  document.body.classList.toggle('verdeckt', document.hidden && seite === 'tresor');
+  if (document.hidden) versteckt = Date.now();
+  else if (tresor.key && Date.now() - versteckt > 180000) { sperren(); render(); }
+});
+
+// Neues Modul: hier einen Eintrag mit name, info (Kacheltext) und view (Inhalt) ergänzen.
+const module = {
+  airsoft: {
+    name: 'Airsoft',
+    info: () => db.airsoft.filter(x => x.ok).length + ' von ' + db.airsoft.length + ' gepackt',
+    view: () => `<h1>Airsoft</h1>
+      <form data-form="airsoft"><input name="text" placeholder="Ausrüstung, z. B. Schutzbrille" required maxlength="100"><button class="btn">Zur Packliste</button></form>
+      <h2>Packliste</h2>
+      ${db.airsoft.map(x => `<div class="row"><label class="${x.ok ? 'done' : ''}"><input type="checkbox" data-check="${esc(x.id)}" ${x.ok ? 'checked' : ''}>${esc(x.text)}</label><button class="del" data-del="airsoft:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}
+      ${db.airsoft.some(x => x.ok) ? '<button class="btn alt" data-act="reset">Alle Haken entfernen</button>' : ''}`
+  },
+  finanzen: {
+    name: 'Finanzen',
+    info: () => 'Saldo ' + euro(saldo()),
+    view: () => `<h1>Finanzen</h1><p>Saldo aller Einträge</p><div class="sum ${saldo() < 0 ? 'minus' : ''}">${euro(saldo())}</div>
+      <h2>Neuer Eintrag</h2>
+      <form data-form="finanzen"><select name="art"><option value="-1">Ausgabe</option><option value="1">Einnahme</option></select>
+      <input name="betrag" inputmode="decimal" placeholder="Betrag, z. B. 24,90" required><input name="text" placeholder="Wofür?" required maxlength="100">
+      <input name="datum" type="date" value="${heute()}" required><button class="btn">Speichern</button></form>
+      <h2>Einträge</h2>
+      ${[...db.finanzen].sort((a, b) => b.datum.localeCompare(a.datum)).map(x => `<div class="row"><div class="grow">${esc(x.text)}<small>${esc(datum(x.datum))}</small></div><b class="${x.cent < 0 ? 'minus' : 'plus'}">${euro(x.cent)}</b><button class="del" data-del="finanzen:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}`
+  },
+  tresor: { name: 'Persönlich', info: () => !tresor.meta ? 'Noch nicht eingerichtet' : tresor.key ? tresor.liste.length + ' Einträge' : 'Gesperrt', view: tresorView }
+};
+const seiten = {
+  start: { name: 'Start', view: () => `<h1>Nick-App</h1><div class="tiles">${Object.entries(module).map(([k, m]) => `<button class="tile" data-go="${k}"><b>${m.name}</b><span>${m.info()}</span></button>`).join('')}</div>` },
+  ...module,
+  backup: { name: 'Backup', view: () => `<h1>Backup</h1><p>Deine Daten liegen nur auf diesem Handy. Sichere sie regelmäßig in „Dateien“. Der Bereich „Persönlich“ bleibt in der Sicherung verschlüsselt und braucht dein Passwort. Airsoft und Finanzen sind darin unverschlüsselt.</p>
+    <p>Letztes Backup: ${db.backup ? esc(datum(db.backup)) : 'noch keins'}</p>
+    <button class="btn" data-act="export">Backup sichern</button><button class="btn alt" data-act="import">Backup einspielen</button>
+    <input type="file" id="datei" accept=".json,application/json" hidden>` }
+};
+let seite = 'start';
+function render() {
+  $('#main').innerHTML = seiten[seite].view();
+  $('#nav').innerHTML = Object.entries(seiten).map(([k, s]) => `<button data-go="${k}" class="${k === seite ? 'on' : ''}">${s.name}</button>`).join('');
+}
+function parseBetrag(s) {
+  s = s.replace(/[€\s]/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(parseFloat(s) * 100) : 0;
+}
+async function exportieren() {
+  const tag = heute();
+  let roh;
+  try { roh = await alleRoh(); } catch (e) { return alert('Der Bereich „Persönlich“ ließ sich nicht lesen. Es wurde kein Backup erstellt.'); }
+  const file = new File([JSON.stringify({ ...db, backup: tag, tresor: roh }, null, 2)], 'nick-app-backup-' + tag + '.json', { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
+    db.backup = tag; save(); render();
+  } catch (e) { if (e.name !== 'AbortError') alert('Backup hat nicht geklappt.'); }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#voll')) return $('#voll').remove();
+  if (e.target.dataset.voll) { const v = document.createElement('div'); v.id = 'voll'; v.innerHTML = `<img src="${e.target.src}" alt="Vollbild">`; document.body.append(v); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if ((b.dataset.act || '').startsWith('t-')) return tresorKlick(b);
+  if (b.dataset.go) { seite = b.dataset.go; render(); scrollTo(0, 0); }
+  if (b.dataset.del && confirm('Eintrag löschen?')) { const [m, i] = b.dataset.del.split(':'); db[m] = db[m].filter(x => x.id !== i); save(); render(); }
+  if (b.dataset.act === 'reset') { db.airsoft.forEach(x => x.ok = false); save(); render(); }
+  if (b.dataset.act === 'export') exportieren();
+  if (b.dataset.act === 'import') $('#datei').click();
+});
+document.addEventListener('change', async e => {
+  if (e.target.dataset.check) { const x = db.airsoft.find(x => x.id === e.target.dataset.check); x.ok = e.target.checked; save(); render(); }
+  if (e.target.id === 'tfoto' && e.target.files[0]) {
+    const ziel = tresor.entwurf;
+    try { const bild = await bildKlein(e.target.files[0]); ziel.fotos.push(bild); if (tresor.entwurf === ziel) $('#vorschau').innerHTML = vorschau(); }
+    catch (err) { alert('Das Foto ließ sich nicht laden.'); }
+    e.target.value = ''; return;
+  }
+  if (e.target.id === 'datei' && e.target.files[0]) {
+    try {
+      const neu = JSON.parse(await e.target.files[0].text());
+      const ok = Array.isArray(neu.airsoft) && Array.isArray(neu.finanzen) && neu.finanzen.every(x => Number.isFinite(x.cent) && typeof x.datum === 'string')
+        && (neu.tresor === undefined || (Array.isArray(neu.tresor) && neu.tresor.every(x => ['id', 'iv', 'data'].every(k => typeof x[k] === 'string')) && (!neu.tresor.length || neu.tresor.some(x => x.id === 'meta' && typeof x.salt === 'string'))));
+      if (!ok) throw 0;
+      if (confirm('Alle jetzigen Daten durch das Backup ersetzen?')) {
+        const { tresor: roh, ...rest } = neu;
+        // Backups ohne (oder mit leerem) Tresor lassen den vorhandenen unberührt.
+        if (roh && roh.length) {
+          try { await store('readwrite', s => { s.clear(); roh.forEach(x => s.put(x)); }); }
+          catch (err) { alert('Einspielen hat nicht geklappt. Es wurde nichts geändert.'); return render(); }
+          sperren(); await metaLaden();
+        }
+        db = { ...leer(), ...rest }; save();
+      }
+    } catch (err) { alert('Das ist kein gültiges Nick-App-Backup.'); }
+    render();
+  }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  if (e.target.dataset.form.startsWith('t-')) return tresorSubmit(e.target, f);
+  const text = f.text.trim();
+  if (!text) return;
+  if (e.target.dataset.form === 'airsoft') db.airsoft.push({ id: id(), text, ok: false });
+  else {
+    const cent = parseBetrag(f.betrag);
+    if (!cent) return alert('Bitte einen gültigen Betrag eingeben, z. B. 24,90');
+    db.finanzen.push({ id: id(), text, cent: cent * Number(f.art), datum: f.datum });
+  }
+  save(); render();
+});
+render();
+metaLaden().then(render).catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
