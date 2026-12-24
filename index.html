@@ -49,6 +49,11 @@ textarea{width:100%;min-height:90px;font:inherit;color:var(--text);background:va
 #voll{position:fixed;inset:0;background:#000;z-index:9;display:flex;align-items:center}#voll img{width:100%;max-height:100%;object-fit:contain}
 body.verdeckt main{visibility:hidden}body.verdeckt #voll{display:none}
 nav[hidden]{display:none}
+.pfad{background:none;border:0;color:var(--accent);font:600 16px system-ui;padding:0;min-height:44px;margin-top:-12px}
+.wbild{width:76px;height:60px;border-radius:10px;object-fit:cover;background:var(--card);flex:none;border:1px solid var(--line)}
+.item.w{min-height:84px}.sort{margin:14px 0 4px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}.tabs button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:600 16px system-ui}.tabs .on{border-color:var(--accent);color:var(--accent)}
+.item span{flex:1;min-width:0;overflow-wrap:anywhere}.item b{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -56,7 +61,7 @@ nav[hidden]{display:none}
 <nav id="nav"></nav>
 <script>
 const KEY = 'nick-app';
-const leer = () => ({ airsoft: [], finanzen: [], backup: null });
+const leer = () => ({ airsoft: [], finanzen: [], verliehen: [], wSort: 'name', backup: null });
 let db = leer();
 // Bis zur App-Sperre lagen Airsoft und Finanzen offen im localStorage; oeffnen() übernimmt sie verschlüsselt.
 const altLesen = () => { try { return { ...leer(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return null; } };
@@ -103,7 +108,7 @@ async function zu(key, obj) {
   return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))) };
 }
 const auf = async (key, x) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(x.iv) }, key, unb64(x.data))));
-function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); db = leer(); const v = $('#voll'); if (v) v.remove(); }
+function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); db = leer(); finTab = 'konto'; leihId = null; airZurueck(); const v = $('#voll'); if (v) v.remove(); }
 async function metaLaden() {
   tresor.meta = await store('readonly', s => s.get('meta')) || null;
   tresor.fid = await store('readonly', s => s.get('faceid')) || null;
@@ -310,21 +315,152 @@ document.addEventListener('visibilitychange', () => {
   else if (tresor.key && Date.now() - versteckt > 180000) { sperren(); render(); }
 });
 
+// ---- Verliehenes Geld: eigene Liste, zählt nicht in den Saldo ----
+let finTab = 'konto', leihId = null;
+const offen = x => x.cent - x.zurueck.reduce((s, z) => s + z.cent, 0);
+const offenGesamt = () => db.verliehen.reduce((s, x) => s + offen(x), 0);
+const finTabs = () => `<h1>Finanzen</h1><div class="tabs"><button data-act="l-konto" class="${finTab === 'konto' ? 'on' : ''}">Übersicht</button><button data-act="l-liste" class="${finTab === 'verliehen' ? 'on' : ''}">Verliehen</button></div>`;
+const leihInfo = x => (offen(x) ? (x.bis ? (x.bis < heute() ? '<span class="minus">Überfällig seit ' : '<span>Zurück bis ') + esc(datum(x.bis)) + '</span>' : 'Seit ' + esc(datum(x.datum))) : 'Zurückgezahlt') + (offen(x) && x.zurueck.length ? ' · von ' + euro(x.cent) : '');
+function verliehenView() {
+  const x = db.verliehen.find(x => x.id === leihId);
+  if (x) return `<h1>${esc(x.name)}</h1><p>Noch offen</p><div class="sum">${euro(offen(x))}</div>
+    <div class="feld"><small>Verliehen am ${esc(datum(x.datum))}</small>${euro(x.cent)}</div>
+    ${x.bis ? `<div class="feld"><small>Zurück bis</small>${esc(datum(x.bis))}</div>` : ''}${x.notiz ? `<div class="feld"><small>Wofür</small>${esc(x.notiz)}</div>` : ''}
+    ${offen(x) ? `<h2>Rückzahlung</h2><form data-form="rueck"><input name="betrag" aria-label="Betrag" inputmode="decimal" value="${(offen(x) / 100).toFixed(2).replace('.', ',')}" required><input name="datum" aria-label="Datum" type="date" value="${heute()}" required><button class="btn">Rückzahlung speichern</button></form>` : ''}
+    ${x.zurueck.length ? '<h2>Bisher zurück</h2>' + x.zurueck.map(z => `<div class="row"><div class="grow">${esc(datum(z.datum))}</div><b class="plus">${euro(z.cent)}</b><button class="del" data-act="l-zweg" data-id="${esc(z.id)}" aria-label="Löschen">×</button></div>`).join('') : ''}
+    <button class="btn alt" data-act="l-liste">Zurück zur Liste</button><button class="btn alt weg" data-act="l-weg">Eintrag löschen</button>`;
+  const zeile = x => `<button class="item" data-act="l-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}<small>${leihInfo(x)}</small></span><b>${euro(offen(x) || x.cent)}</b></button>`;
+  const auf = db.verliehen.filter(offen).sort((a, b) => (a.bis || '9').localeCompare(b.bis || '9') || a.datum.localeCompare(b.datum)), zu = db.verliehen.filter(x => !offen(x));
+  return `${finTabs()}<p>Bekommst du noch zurück</p><div class="sum">${euro(offenGesamt())}</div>
+    <h2>Offen</h2>${auf.map(zeile).join('') || '<p>Niemand schuldet dir Geld.</p>'}
+    <h2>Neu verliehen</h2><form data-form="leihe"><input name="name" placeholder="An wen?" required maxlength="60"><input name="betrag" inputmode="decimal" placeholder="Betrag, z. B. 50" required>
+    <input name="notiz" placeholder="Wofür? (optional)" maxlength="100"><label>Verliehen am<input name="datum" type="date" value="${heute()}" required></label><label>Zurück bis (optional)<input name="bis" type="date"></label><button class="btn">Speichern</button></form>
+    ${zu.length ? '<h2>Erledigt</h2>' + zu.map(zeile).join('') : ''}`;
+}
+function leihKlick(b) {
+  const a = b.dataset.act, x = db.verliehen.find(x => x.id === leihId);
+  if (a === 'l-konto' || a === 'l-liste') { finTab = a === 'l-konto' ? 'konto' : 'verliehen'; leihId = null; }
+  if (a === 'l-zeig') leihId = b.dataset.id;
+  if (a === 'l-zweg') { if (!confirm('Rückzahlung löschen?')) return; x.zurueck = x.zurueck.filter(z => z.id !== b.dataset.id); save(); }
+  if (a === 'l-weg') { if (!confirm('Eintrag mit allen Rückzahlungen löschen?')) return; db.verliehen = db.verliehen.filter(y => y !== x); leihId = null; save(); }
+  render(); if (a !== 'l-zweg') scrollTo(0, 0);
+}
+function leihSubmit(art, f) {
+  const cent = parseBetrag(f.betrag), x = db.verliehen.find(x => x.id === leihId);
+  if (!cent) return alert('Bitte einen gültigen Betrag eingeben, z. B. 24,90');
+  if (art === 'leihe') { const name = f.name.trim(); if (!name) return; db.verliehen.push({ id: id(), name, cent, datum: f.datum, bis: f.bis, notiz: f.notiz.trim(), zurueck: [] }); }
+  else { if (cent > offen(x)) return alert('Das ist mehr, als noch offen ist (' + euro(offen(x)) + ').'); x.zurueck.push({ id: id(), cent, datum: f.datum }); }
+  save(); render(); scrollTo(0, 0);
+}
+
+// ---- Airsoft: Kacheln, Waffen liegen samt Fotos als eigene verschlüsselte Einträge (art: 'waffe') ----
+let airTab = 'start', wId = null;
+const airZurueck = () => { airTab = 'start'; wId = null; };
+const WTYPEN = ['Gewehr', 'Pistole', 'Scharfschützengewehr', 'Shotgun', 'MG', 'Sonstige'];
+const waffen = () => tresor.liste.filter(x => x.art === 'waffe');
+const umbauSumme = x => x.umbauten.reduce((s, u) => s + u.cent, 0);
+const wGesamt = x => x.cent + umbauSumme(x);
+const wAnzahl = () => { const n = waffen().length; return n + (n === 1 ? ' Waffe' : ' Waffen'); };
+const packInfo = () => db.airsoft.filter(x => x.ok).length + ' von ' + db.airsoft.length + ' gepackt';
+const pfad = (ziel, name) => `<button class="pfad" data-act="${ziel}">‹ ${name}</button>`;
+const betragFeld = c => c ? (c / 100).toFixed(2).replace('.', ',') : '';
+const SORT = {
+  name: ['Name', (a, b) => a.name.localeCompare(b.name, 'de')],
+  typ: ['Typ', (a, b) => a.typ.localeCompare(b.typ, 'de') || a.name.localeCompare(b.name, 'de')],
+  neu: ['Kaufdatum, neueste zuerst', (a, b) => (b.datum || '').localeCompare(a.datum || '')],
+  alt: ['Kaufdatum, älteste zuerst', (a, b) => (a.datum || '9').localeCompare(b.datum || '9')],
+  teuer: ['Gesamtkosten, höchste zuerst', (a, b) => wGesamt(b) - wGesamt(a)]
+};
+function airsoftView() {
+  if (airTab === 'start') return `<h1>Airsoft</h1><div class="tiles"><button class="tile" data-act="w-pack"><b>Packliste</b><span>${packInfo()}</span></button><button class="tile" data-act="w-liste"><b>Waffen</b><span>${wAnzahl()}</span></button></div>`;
+  if (airTab === 'form') {
+    const e = tresor.entwurf;
+    return `<h1>${wId ? 'Bearbeiten' : 'Neue Waffe'}</h1><form data-form="w-waffe">
+      <input name="name" placeholder="Name / Modell" value="${esc(e.name)}" required maxlength="80">
+      <select name="typ" aria-label="Typ">${WTYPEN.map(n => `<option ${n === e.typ ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label>Kaufdatum (optional)<input name="datum" type="date" value="${esc(e.datum)}"></label>
+      <input name="betrag" inputmode="decimal" placeholder="Kaufpreis, z. B. 249,90" value="${betragFeld(e.cent)}">
+      <textarea name="text" placeholder="Beschreibung, z. B. Hersteller, Antrieb, Zubehör" maxlength="4000">${esc(e.text)}</textarea>
+      <div class="fotos" id="vorschau">${vorschau()}</div>
+      <button type="button" class="btn alt" data-act="t-foto">Foto aufnehmen oder auswählen</button><input type="file" id="tfoto" accept="image/*" hidden>
+      <button class="btn">Speichern</button></form><button class="btn alt" data-act="w-abbruch">Abbrechen</button>`;
+  }
+  const x = airTab === 'detail' && waffen().find(x => x.id === wId);
+  if (x) return `${pfad('w-liste', 'Waffen')}<h1>${esc(x.name)}</h1>
+    <div class="fotos">${x.fotos.map((f, i) => `<img src="${esc(f)}" data-voll="${i}" alt="Foto ${i + 1}">`).join('')}</div>
+    <p>Gesamtkosten</p><div class="sum">${euro(wGesamt(x))}</div>
+    <div class="feld"><small>Typ</small>${esc(x.typ)}</div>
+    ${x.datum ? `<div class="feld"><small>Gekauft am</small>${esc(datum(x.datum))}</div>` : ''}
+    <div class="feld"><small>Kaufpreis</small>${x.cent ? euro(x.cent) : 'Nicht eingetragen'}</div>
+    ${x.text ? `<div class="feld"><small>Beschreibung</small>${esc(x.text)}</div>` : ''}
+    <h2>Technische Änderungen${x.umbauten.length ? ' · ' + euro(umbauSumme(x)) : ''}</h2>
+    ${[...x.umbauten].sort((a, b) => b.datum.localeCompare(a.datum)).map(u => `<div class="row"><div class="grow">${esc(u.text)}<small>${esc(datum(u.datum))}</small></div><b>${euro(u.cent)}</b><button class="del" data-act="w-uweg" data-id="${esc(u.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch keine Änderungen.</p>'}
+    <h2>Neue Änderung</h2><form data-form="w-umbau"><input name="text" placeholder="Was? z. B. Tuning-Feder" required maxlength="120"><input name="betrag" inputmode="decimal" placeholder="Preis (optional)"><input name="datum" aria-label="Datum" type="date" value="${heute()}" required><button class="btn">Änderung hinzufügen</button></form>
+    <h2>Waffenkarte</h2><button class="btn alt" data-act="w-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="w-weg">Löschen</button>`;
+  const l = waffen().sort((SORT[db.wSort] || SORT.name)[1]);
+  return `${pfad('w-start', 'Airsoft')}<h1>Waffen</h1><button class="btn" data-act="w-neu">+ Neue Waffe</button>
+    ${l.length ? `<select id="wsort" class="sort" aria-label="Sortieren">${Object.entries(SORT).map(([k, s]) => `<option value="${k}" ${k === db.wSort ? 'selected' : ''}>Sortiert nach ${s[0]}</option>`).join('')}</select>` : '<p style="margin-top:18px">Noch keine Waffe eingetragen.</p>'}
+    ${l.map(x => `<button class="item w" data-act="w-zeig" data-id="${esc(x.id)}">${x.fotos[0] ? `<img class="wbild" src="${esc(x.fotos[0])}" alt="">` : '<i class="wbild"></i>'}<span>${esc(x.name)}<small>${esc(x.typ)}${x.datum ? ' · ' + esc(datum(x.datum)) : ''}</small></span><b>${euro(wGesamt(x))}</b></button>`).join('')}
+    ${l.length ? `<h2>Gesamt: ${euro(l.reduce((s, x) => s + wGesamt(x), 0))}</h2>` : ''}`;
+}
+async function waffeSpeichern(x) {
+  const { id: i, ...rest } = x, roh = { id: i, ...await zu(tresor.key, rest) };
+  await store('readwrite', s => s.put(roh));
+  if (tresor.key) tresor.liste = [...tresor.liste.filter(y => y.id !== i), x];
+}
+async function waffeKlick(b) {
+  const a = b.dataset.act, x = waffen().find(x => x.id === wId);
+  try {
+    if (a === 'w-start') airZurueck();
+    if (a === 'w-pack') airTab = 'pack';
+    if (a === 'w-liste') { airTab = 'liste'; wId = null; }
+    if (a === 'w-zeig') { wId = b.dataset.id; airTab = 'detail'; }
+    if (a === 'w-neu') { wId = null; tresor.entwurf = { name: '', typ: WTYPEN[0], datum: '', cent: 0, text: '', fotos: [], umbauten: [] }; airTab = 'form'; }
+    if (a === 'w-bearbeiten') { tresor.entwurf = { ...x, fotos: [...x.fotos] }; airTab = 'form'; }
+    if (a === 'w-abbruch') { tresor.entwurf = null; airTab = wId ? 'detail' : 'liste'; }
+    if (a === 'w-uweg') { if (!confirm('Änderung löschen?')) return; await waffeSpeichern({ ...x, umbauten: x.umbauten.filter(u => u.id !== b.dataset.id) }); return render(); }
+    if (a === 'w-weg') {
+      if (!confirm('Waffenkarte mit Fotos und Änderungen endgültig löschen?')) return;
+      await store('readwrite', s => s.delete(x.id)); tresor.liste = tresor.liste.filter(y => y.id !== x.id); airTab = 'liste'; wId = null;
+    }
+  } catch (e) { return alert('Das hat nicht geklappt. Es wurde nichts geändert.'); }
+  render(); scrollTo(0, 0);
+}
+async function waffeSubmit(form, f) {
+  const knopf = form.querySelector('.btn:not([type=button])'), text = f.text.trim(), cent = parseBetrag(f.betrag);
+  if (knopf.disabled) return;
+  if (!cent && !/^[0\s,.€]*$/.test(f.betrag)) return alert('Bitte einen gültigen Preis eingeben, z. B. 24,90');
+  knopf.disabled = true;
+  try {
+    if (form.dataset.form === 'w-umbau') {
+      if (!text) return;
+      const x = waffen().find(x => x.id === wId);
+      await waffeSpeichern({ ...x, umbauten: [...x.umbauten, { id: id(), text, cent, datum: f.datum }] });
+      render();
+    } else {
+      const name = f.name.trim(), e = tresor.entwurf;
+      if (!name) return;
+      const x = { id: wId || id(), art: 'waffe', name, typ: f.typ, datum: f.datum, cent, text, fotos: e.fotos, umbauten: e.umbauten };
+      await waffeSpeichern(x); wId = x.id; tresor.entwurf = null; airTab = 'detail'; render(); scrollTo(0, 0);
+    }
+  } catch (e) { alert('Speichern hat nicht geklappt.'); }
+  finally { knopf.disabled = false; }
+}
+
 // Neues Modul: hier einen Eintrag mit name, info (Kacheltext) und view (Inhalt) ergänzen.
 const module = {
   airsoft: {
     name: 'Airsoft',
-    info: () => db.airsoft.filter(x => x.ok).length + ' von ' + db.airsoft.length + ' gepackt',
-    view: () => `<h1>Airsoft</h1>
+    info: () => packInfo() + '<br>' + wAnzahl(),
+    view: () => airTab !== 'pack' ? airsoftView() : `${pfad('w-start', 'Airsoft')}<h1>Packliste</h1>
       <form data-form="airsoft"><input name="text" placeholder="Ausrüstung, z. B. Schutzbrille" required maxlength="100"><button class="btn">Zur Packliste</button></form>
-      <h2>Packliste</h2>
       ${db.airsoft.map(x => `<div class="row"><label class="${x.ok ? 'done' : ''}"><input type="checkbox" data-check="${esc(x.id)}" ${x.ok ? 'checked' : ''}>${esc(x.text)}</label><button class="del" data-del="airsoft:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}
       ${db.airsoft.some(x => x.ok) ? '<button class="btn alt" data-act="reset">Alle Haken entfernen</button>' : ''}`
   },
   finanzen: {
     name: 'Finanzen',
-    info: () => 'Saldo ' + euro(saldo()),
-    view: () => `<h1>Finanzen</h1><p>Saldo aller Einträge</p><div class="sum ${saldo() < 0 ? 'minus' : ''}">${euro(saldo())}</div>
+    info: () => 'Saldo ' + euro(saldo()) + (offenGesamt() ? '<br>Verliehen ' + euro(offenGesamt()) : ''),
+    view: () => finTab === 'verliehen' ? verliehenView() : `${finTabs()}<p>Saldo aller Einträge</p><div class="sum ${saldo() < 0 ? 'minus' : ''}">${euro(saldo())}</div>
       <h2>Neuer Eintrag</h2>
       <form data-form="finanzen"><select name="art"><option value="-1">Ausgabe</option><option value="1">Einnahme</option></select>
       <input name="betrag" inputmode="decimal" placeholder="Betrag, z. B. 24,90" required><input name="text" placeholder="Wofür?" required maxlength="100">
@@ -332,7 +468,7 @@ const module = {
       <h2>Einträge</h2>
       ${[...db.finanzen].sort((a, b) => b.datum.localeCompare(a.datum)).map(x => `<div class="row"><div class="grow">${esc(x.text)}<small>${esc(datum(x.datum))}</small></div><b class="${x.cent < 0 ? 'minus' : 'plus'}">${euro(x.cent)}</b><button class="del" data-del="finanzen:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}`
   },
-  tresor: { name: 'Persönlich', info: () => tresor.liste.length + (tresor.liste.length === 1 ? ' Eintrag' : ' Einträge'), view: tresorView }
+  tresor: { name: 'Persönlich', info: () => { const n = tresor.liste.length - waffen().length; return n + (n === 1 ? ' Eintrag' : ' Einträge'); }, view: tresorView }
 };
 const seiten = {
   start: { name: 'Start', view: () => `<h1>Nick-App</h1><div class="tiles">${Object.entries(module).map(([k, m]) => `<button class="tile" data-go="${k}"><b>${m.name}</b><span>${m.info()}</span></button>`).join('')}</div>` },
@@ -368,7 +504,9 @@ document.addEventListener('click', e => {
   if (e.target.dataset.voll) { const v = document.createElement('div'); v.id = 'voll'; v.innerHTML = `<img src="${e.target.src}" alt="Vollbild">`; document.body.append(v); return; }
   const b = e.target.closest('button'); if (!b) return;
   if ((b.dataset.act || '').startsWith('t-')) return tresorKlick(b);
-  if (b.dataset.go) { seite = b.dataset.go; render(); scrollTo(0, 0); }
+  if ((b.dataset.act || '').startsWith('l-')) return leihKlick(b);
+  if ((b.dataset.act || '').startsWith('w-')) return waffeKlick(b);
+  if (b.dataset.go) { seite = b.dataset.go; leihId = null; airZurueck(); Object.assign(tresor, { ansicht: 'liste', id: null, entwurf: null }); render(); scrollTo(0, 0); }
   if (b.dataset.del && confirm('Eintrag löschen?')) { const [m, i] = b.dataset.del.split(':'); db[m] = db[m].filter(x => x.id !== i); save(); render(); }
   if (b.dataset.act === 'reset') { db.airsoft.forEach(x => x.ok = false); save(); render(); }
   if (b.dataset.act === 'export') exportieren();
@@ -376,6 +514,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', async e => {
   if (e.target.dataset.check) { const x = db.airsoft.find(x => x.id === e.target.dataset.check); x.ok = e.target.checked; save(); render(); }
+  if (e.target.id === 'wsort') { db.wSort = e.target.value; save(); return render(); }
   if (e.target.id === 'tfoto' && e.target.files[0]) {
     const ziel = tresor.entwurf;
     try { const bild = await bildKlein(e.target.files[0]); ziel.fotos.push(bild); if (tresor.entwurf === ziel) $('#vorschau').innerHTML = vorschau(); }
@@ -411,6 +550,8 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
   if (e.target.dataset.form.startsWith('t-')) return tresorSubmit(e.target, f);
+  if (['leihe', 'rueck'].includes(e.target.dataset.form)) return leihSubmit(e.target.dataset.form, f);
+  if (e.target.dataset.form.startsWith('w-')) return waffeSubmit(e.target, f);
   const text = f.text.trim();
   if (!text) return;
   if (e.target.dataset.form === 'airsoft') db.airsoft.push({ id: id(), text, ok: false });
