@@ -85,18 +85,70 @@ async function store(mode, fn) {
   return new Promise((ok, nein) => { const tx = d.transaction('t', mode), q = fn(tx.objectStore('t')); tx.oncomplete = () => ok(q && q.result); tx.onerror = tx.onabort = () => nein(tx.error); });
 }
 const alleRoh = () => store('readonly', s => s.getAll());
-const tresor = { meta: null, key: null, liste: [], ansicht: 'liste', id: null, entwurf: null };
+const tresor = { meta: null, fid: null, fidNeu: null, roh: null, key: null, liste: [], ansicht: 'liste', id: null, entwurf: null };
+const aesKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 async function schluessel(pw, salt) {
-  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: 600000 }, k, 256);
 }
 async function zu(key, obj) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))) };
 }
 const auf = async (key, x) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(x.iv) }, key, unb64(x.data))));
-function sperren() { Object.assign(tresor, { key: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); const v = $('#voll'); if (v) v.remove(); }
-async function metaLaden() { tresor.meta = await store('readonly', s => s.get('meta')) || null; }
+function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); const v = $('#voll'); if (v) v.remove(); }
+async function metaLaden() {
+  tresor.meta = await store('readonly', s => s.get('meta')) || null;
+  tresor.fid = await store('readonly', s => s.get('faceid')) || null;
+}
+// Entschlüsselt alles mit dem Rohschlüssel; wirft einen Fehler, wenn er falsch ist.
+async function oeffnen(roh) {
+  const key = await aesKey(roh), liste = [];
+  await auf(key, tresor.meta);
+  for (const x of await alleRoh()) if (x.id !== 'meta' && x.id !== 'faceid') liste.push({ ...await auf(key, x), id: x.id });
+  Object.assign(tresor, { roh, key, liste });
+}
+// ---- Face ID: ein Passkey liefert (PRF) den Schlüssel, der den Tresorschlüssel verpackt ----
+const zufall = n => crypto.getRandomValues(new Uint8Array(n));
+async function prfHolen(cred, salt) {
+  const a = await navigator.credentials.get({ publicKey: { challenge: zufall(32), allowCredentials: [{ type: 'public-key', id: unb64(cred), transports: ['internal'] }], userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: unb64(salt) } } } } });
+  const p = a.getClientExtensionResults().prf;
+  if (!p || !p.results || !p.results.first) throw new Error('PRF');
+  return p.results.first;
+}
+async function faceidEin() {
+  const T = tresor;
+  let prf;
+  if (!T.fidNeu) {
+    const salt = b64(zufall(32));
+    const c = await navigator.credentials.create({ publicKey: { challenge: zufall(32), rp: { name: 'Nick-App' }, user: { id: zufall(16), name: 'Nick-App', displayName: 'Nick-App' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' }, timeout: 60000, extensions: { prf: { eval: { first: unb64(salt) } } } } });
+    const p = c.getClientExtensionResults().prf;
+    if (!p || p.enabled === false) throw new Error('PRF');
+    T.fidNeu = { cred: b64(c.rawId), salt };
+    prf = p.results && p.results.first;
+  }
+  const n = T.fidNeu;
+  if (!prf) {
+    try { prf = await prfHolen(n.cred, n.salt); }
+    catch (e) { if (e.message === 'PRF') { T.fidNeu = null; throw e; } alert('Fast fertig: Bitte noch einmal auf „Face ID einschalten“ tippen.'); return; }
+  }
+  if (!T.roh) return;
+  const fid = { id: 'faceid', cred: n.cred, salt: n.salt, ...await zu(await aesKey(prf), b64(T.roh)) };
+  await store('readwrite', s => s.put(fid));
+  T.fid = fid; T.fidNeu = null;
+  alert('Face ID ist eingeschaltet. Dein Passwort gilt weiter.');
+}
+async function faceidKlick(b) {
+  if (b.disabled) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.act === 't-fidein') await faceidEin();
+    else { const f = tresor.fid; await oeffnen(unb64(await auf(await aesKey(await prfHolen(f.cred, f.salt)), f))); }
+    render(); scrollTo(0, 0);
+  } catch (e) {
+    alert(e.name === 'NotAllowedError' ? 'Face ID wurde abgebrochen oder hat nicht geklappt.' : e.message === 'PRF' ? 'Dieses Gerät kann den Schlüssel nicht über Face ID liefern. Bitte das Passwort nutzen.' : 'Face ID hat nicht geklappt. Bitte das Passwort nutzen. (' + e.name + ')');
+  } finally { b.disabled = false; }
+}
 
 function bildKlein(file) {
   return new Promise((ok, nein) => {
@@ -135,7 +187,7 @@ function tresorView() {
   const T = tresor;
   if (!T.meta) return `<h1>Persönlich</h1><p>Hier kommen Ausweise, Kundenkarten und andere Daten rein. Alles wird mit deinem Passwort verschlüsselt.</p><p><b>Vergisst du das Passwort, sind die Daten weg. Es gibt kein Zurücksetzen.</b></p>
     <form data-form="t-neu"><input type="password" name="pw" placeholder="Passwort, mind. 8 Zeichen" minlength="8" autocomplete="new-password" required><input type="password" name="pw2" placeholder="Passwort wiederholen" autocomplete="new-password" required><button class="btn">Bereich einrichten</button></form>`;
-  if (!T.key) return `<h1>Persönlich</h1><p>Der Bereich ist gesperrt.</p><form data-form="t-auf"><input type="password" name="pw" placeholder="Passwort" autocomplete="current-password" required><button class="btn">Entsperren</button></form>`;
+  if (!T.key) return `<h1>Persönlich</h1><p>Der Bereich ist gesperrt.</p>${T.fid ? '<button class="btn" data-act="t-fidauf">Mit Face ID entsperren</button><h2>Oder mit Passwort</h2>' : ''}<form data-form="t-auf"><input type="password" name="pw" placeholder="Passwort" autocomplete="current-password" required><button class="btn ${T.fid ? 'alt' : ''}">Entsperren</button></form>`;
   if (T.ansicht === 'form') {
     const e = T.entwurf, o = (v, n, w) => `<option value="${v}" ${v === w ? 'selected' : ''}>${n}</option>`;
     return `<h1>${T.id ? 'Bearbeiten' : 'Neuer Eintrag'}</h1><form data-form="t-eintrag">
@@ -159,10 +211,16 @@ function tresorView() {
   }
   return `<h1>Persönlich</h1><button class="btn" data-act="t-neu">Neuer Eintrag</button>
     ${Object.entries(ARTEN).map(([k, n]) => { const l = T.liste.filter(x => x.art === k).sort((a, b) => a.name.localeCompare(b.name, 'de')); return l.length ? `<h2>${n}</h2>` + l.map(x => `<button class="item" data-act="t-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}${x.bis ? `<small>${x.bis < heute() ? 'Abgelaufen am' : 'Gültig bis'} ${esc(datum(x.bis))}</small>` : ''}</span></button>`).join('') : ''; }).join('') || '<p>Noch nichts eingetragen.</p>'}
-    <button class="btn alt" data-act="t-sperren">Jetzt sperren</button>`;
+    <button class="btn alt" data-act="t-sperren">Jetzt sperren</button>
+    ${T.fid ? '<button class="btn alt" data-act="t-fidaus">Face ID ausschalten</button>' : window.PublicKeyCredential ? '<button class="btn alt" data-act="t-fidein">Face ID einschalten</button>' : ''}`;
 }
 async function tresorKlick(b) {
   const T = tresor, a = b.dataset.act;
+  if (a === 't-fidein' || a === 't-fidauf') return faceidKlick(b);
+  if (a === 't-fidaus') {
+    if (!confirm('Face ID ausschalten? Danach geht es nur noch mit dem Passwort.')) return;
+    try { await store('readwrite', s => s.delete('faceid')); T.fid = null; } catch (e) { return alert('Das hat nicht geklappt.'); }
+  }
   if (a === 't-foto') return $('#tfoto').click();
   if (a === 't-fotoweg') { T.entwurf.fotos.splice(+b.dataset.i, 1); $('#vorschau').innerHTML = vorschau(); return; }
   if (a === 't-neu') { T.id = null; T.entwurf = { art: 'ausweis', name: '', nummer: '', code: '', bis: '', notiz: '', fotos: [] }; T.ansicht = 'form'; }
@@ -184,15 +242,13 @@ async function tresorSubmit(form, f) {
   try {
     if (form.dataset.form === 't-neu') {
       if (f.pw !== f.pw2) return alert('Die Passwörter sind nicht gleich.');
-      const salt = b64(crypto.getRandomValues(new Uint8Array(16))), key = await schluessel(f.pw, salt);
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16))), roh = await schluessel(f.pw, salt), key = await aesKey(roh);
       const meta = { id: 'meta', salt, ...await zu(key, 'ok') };
-      await store('readwrite', s => s.put(meta)); T.meta = meta; T.key = key;
+      await store('readwrite', s => s.put(meta)); T.meta = meta; T.roh = roh; T.key = key;
     } else if (form.dataset.form === 't-auf') {
-      const key = await schluessel(f.pw, T.meta.salt);
-      try { await auf(key, T.meta); } catch (e) { return alert('Falsches Passwort.'); }
-      const liste = [];
-      for (const x of await alleRoh()) if (x.id !== 'meta') liste.push({ ...await auf(key, x), id: x.id });
-      T.liste = liste; T.key = key;
+      const roh = await schluessel(f.pw, T.meta.salt);
+      try { await auf(await aesKey(roh), T.meta); } catch (e) { return alert('Falsches Passwort.'); }
+      await oeffnen(roh);
     } else {
       const x = { art: f.art, name: f.name.trim(), nummer: f.nummer.trim(), code: f.code, bis: f.bis, notiz: f.notiz.trim(), fotos: T.entwurf.fotos };
       if (!x.name) return;
@@ -258,7 +314,7 @@ function parseBetrag(s) {
 async function exportieren() {
   const tag = heute();
   let roh;
-  try { roh = await alleRoh(); } catch (e) { return alert('Der Bereich „Persönlich“ ließ sich nicht lesen. Es wurde kein Backup erstellt.'); }
+  try { roh = (await alleRoh()).filter(x => x.id !== 'faceid'); } catch (e) { return alert('Der Bereich „Persönlich“ ließ sich nicht lesen. Es wurde kein Backup erstellt.'); }
   const file = new File([JSON.stringify({ ...db, backup: tag, tresor: roh }, null, 2)], 'nick-app-backup-' + tag + '.json', { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
@@ -295,7 +351,7 @@ document.addEventListener('change', async e => {
         const { tresor: roh, ...rest } = neu;
         // Backups ohne (oder mit leerem) Tresor lassen den vorhandenen unberührt.
         if (roh && roh.length) {
-          try { await store('readwrite', s => { s.clear(); roh.forEach(x => s.put(x)); }); }
+          try { await store('readwrite', s => { s.clear(); roh.filter(x => x.id !== 'faceid').forEach(x => s.put(x)); }); }
           catch (err) { alert('Einspielen hat nicht geklappt. Es wurde nichts geändert.'); return render(); }
           sperren(); await metaLaden();
         }
