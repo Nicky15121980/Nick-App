@@ -48,6 +48,7 @@ input,select{width:100%;min-height:50px;font:inherit;color:var(--text);backgroun
 textarea{width:100%;min-height:90px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 #voll{position:fixed;inset:0;background:#000;z-index:9;display:flex;align-items:center}#voll img{width:100%;max-height:100%;object-fit:contain}
 body.verdeckt main{visibility:hidden}body.verdeckt #voll{display:none}
+nav[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -57,11 +58,16 @@ body.verdeckt main{visibility:hidden}body.verdeckt #voll{display:none}
 const KEY = 'nick-app';
 const leer = () => ({ airsoft: [], finanzen: [], backup: null });
 let db = leer();
-try { db = { ...leer(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
+// Bis zur App-Sperre lagen Airsoft und Finanzen offen im localStorage; oeffnen() übernimmt sie verschlüsselt.
+const altLesen = () => { try { return { ...leer(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return null; } };
 
+let speichern = Promise.resolve();
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { alert('Speichern hat nicht geklappt. Bitte ein Backup machen.'); }
+  const { key } = tresor, stand = JSON.parse(JSON.stringify(db));
+  if (!key) return speichern;
+  speichern = speichern.then(async () => { const x = { id: 'app', ...await zu(key, stand) }; await store('readwrite', s => s.put(x)); })
+    .catch(() => alert('Speichern hat nicht geklappt. Bitte ein Backup machen.'));
+  return speichern;
 }
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -85,7 +91,8 @@ async function store(mode, fn) {
   return new Promise((ok, nein) => { const tx = d.transaction('t', mode), q = fn(tx.objectStore('t')); tx.oncomplete = () => ok(q && q.result); tx.onerror = tx.onabort = () => nein(tx.error); });
 }
 const alleRoh = () => store('readonly', s => s.getAll());
-const tresor = { meta: null, fid: null, fidNeu: null, roh: null, key: null, liste: [], ansicht: 'liste', id: null, entwurf: null };
+const FEST = ['meta', 'faceid', 'app'];
+const tresor = { status: 'laden', meta: null, fid: null, fidNeu: null, roh: null, key: null, liste: [], ansicht: 'liste', id: null, entwurf: null };
 const aesKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 async function schluessel(pw, salt) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
@@ -96,17 +103,35 @@ async function zu(key, obj) {
   return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))) };
 }
 const auf = async (key, x) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(x.iv) }, key, unb64(x.data))));
-function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); const v = $('#voll'); if (v) v.remove(); }
+function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); db = leer(); const v = $('#voll'); if (v) v.remove(); }
 async function metaLaden() {
   tresor.meta = await store('readonly', s => s.get('meta')) || null;
   tresor.fid = await store('readonly', s => s.get('faceid')) || null;
+  tresor.status = 'ok';
 }
 // Entschlüsselt alles mit dem Rohschlüssel; wirft einen Fehler, wenn er falsch ist.
 async function oeffnen(roh) {
-  const key = await aesKey(roh), liste = [];
-  await auf(key, tresor.meta);
-  for (const x of await alleRoh()) if (x.id !== 'meta' && x.id !== 'faceid') liste.push({ ...await auf(key, x), id: x.id });
+  const key = await aesKey(roh), liste = [], alle = await alleRoh();
+  if (!tresor.meta.v) await auf(key, tresor.meta);
+  for (const x of alle) if (!FEST.includes(x.id)) liste.push({ ...await auf(key, x), id: x.id });
+  const app = alle.find(x => x.id === 'app');
+  let daten = app ? { ...leer(), ...await auf(key, app) } : altLesen(), sicher = !!app;
+  if (!app && daten) {
+    try { const x = { id: 'app', ...await zu(key, daten) }; await store('readwrite', s => s.put(x)); sicher = true; } catch (e) {}
+  }
+  db = daten || leer();
   Object.assign(tresor, { roh, key, liste });
+  // Offene Altdaten erst löschen, wenn die verschlüsselte Fassung sicher liegt.
+  if (sicher) try { localStorage.removeItem(KEY); } catch (e) {}
+}
+// Ab v2 verpackt das Passwort einen Zufallsschlüssel; davor war es selbst der Schlüssel.
+async function metaNeu(pw, roh) {
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  return { id: 'meta', v: 2, salt, ...await zu(await aesKey(await schluessel(pw, salt)), b64(roh)) };
+}
+async function rohAusPasswort(pw, meta) {
+  const bits = await schluessel(pw, meta.salt), inhalt = await auf(await aesKey(bits), meta);
+  return meta.v ? unb64(inhalt).buffer : bits;
 }
 // ---- Face ID: ein Passkey liefert (PRF) den Schlüssel, der den Tresorschlüssel verpackt ----
 const zufall = n => crypto.getRandomValues(new Uint8Array(n));
@@ -185,9 +210,6 @@ const ARTEN = { ausweis: 'Ausweise', karte: 'Kundenkarten', daten: 'Weitere Date
 const vorschau = () => tresor.entwurf.fotos.map((f, i) => `<div><img src="${esc(f)}" alt="Foto ${i + 1}"><button type="button" class="btn alt weg" data-act="t-fotoweg" data-i="${i}">Foto entfernen</button></div>`).join('');
 function tresorView() {
   const T = tresor;
-  if (!T.meta) return `<h1>Persönlich</h1><p>Hier kommen Ausweise, Kundenkarten und andere Daten rein. Alles wird mit deinem Passwort verschlüsselt.</p><p><b>Vergisst du das Passwort, sind die Daten weg. Es gibt kein Zurücksetzen.</b></p>
-    <form data-form="t-neu"><input type="password" name="pw" placeholder="Passwort, mind. 8 Zeichen" minlength="8" autocomplete="new-password" required><input type="password" name="pw2" placeholder="Passwort wiederholen" autocomplete="new-password" required><button class="btn">Bereich einrichten</button></form>`;
-  if (!T.key) return `<h1>Persönlich</h1><p>Der Bereich ist gesperrt.</p>${T.fid ? '<button class="btn" data-act="t-fidauf">Mit Face ID entsperren</button><h2>Oder mit Passwort</h2>' : ''}<form data-form="t-auf"><input type="password" name="pw" placeholder="Passwort" autocomplete="current-password" required><button class="btn ${T.fid ? 'alt' : ''}">Entsperren</button></form>`;
   if (T.ansicht === 'form') {
     const e = T.entwurf, o = (v, n, w) => `<option value="${v}" ${v === w ? 'selected' : ''}>${n}</option>`;
     return `<h1>${T.id ? 'Bearbeiten' : 'Neuer Eintrag'}</h1><form data-form="t-eintrag">
@@ -210,10 +232,27 @@ function tresorView() {
       <button class="btn" data-act="t-zurueck">Zurück</button><button class="btn alt" data-act="t-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="t-loeschen">Löschen</button>`;
   }
   return `<h1>Persönlich</h1><button class="btn" data-act="t-neu">Neuer Eintrag</button>
-    ${Object.entries(ARTEN).map(([k, n]) => { const l = T.liste.filter(x => x.art === k).sort((a, b) => a.name.localeCompare(b.name, 'de')); return l.length ? `<h2>${n}</h2>` + l.map(x => `<button class="item" data-act="t-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}${x.bis ? `<small>${x.bis < heute() ? 'Abgelaufen am' : 'Gültig bis'} ${esc(datum(x.bis))}</small>` : ''}</span></button>`).join('') : ''; }).join('') || '<p>Noch nichts eingetragen.</p>'}
-    <button class="btn alt" data-act="t-sperren">Jetzt sperren</button>
-    ${T.fid ? '<button class="btn alt" data-act="t-fidaus">Face ID ausschalten</button>' : window.PublicKeyCredential ? '<button class="btn alt" data-act="t-fidein">Face ID einschalten</button>' : ''}`;
+    ${Object.entries(ARTEN).map(([k, n]) => { const l = T.liste.filter(x => x.art === k).sort((a, b) => a.name.localeCompare(b.name, 'de')); return l.length ? `<h2>${n}</h2>` + l.map(x => `<button class="item" data-act="t-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}${x.bis ? `<small>${x.bis < heute() ? 'Abgelaufen am' : 'Gültig bis'} ${esc(datum(x.bis))}</small>` : ''}</span></button>`).join('') : ''; }).join('') || '<p>Noch nichts eingetragen.</p>'}`;
 }
+const pwFelder = '<input type="password" name="pw" placeholder="Neues Passwort, mind. 8 Zeichen" minlength="8" autocomplete="new-password" required><input type="password" name="pw2" placeholder="Passwort wiederholen" autocomplete="new-password" required>';
+const dateiFeld = '<input type="file" id="datei" accept=".json,application/json" hidden>';
+function sperrView() {
+  const T = tresor;
+  if (T.status === 'laden') return '';
+  if (T.status === 'fehler') return '<h1>Nick-App</h1><p>Der Speicher ließ sich nicht öffnen. Bitte die App ganz schließen und neu öffnen. Das Symbol nicht löschen.</p>';
+  if (!T.meta) return `<h1>Nick-App</h1><p>Leg ein Passwort fest. Damit wird alles in der App verschlüsselt. Face ID kannst du danach einschalten.</p><p><b>Vergisst du das Passwort, kann es niemand zurücksetzen.</b></p>
+    <form data-form="t-neu">${pwFelder}<button class="btn">App einrichten</button></form>
+    <h2>Neues Handy?</h2><button class="btn alt" data-act="import">Backup einspielen</button>${dateiFeld}`;
+  return `<h1>Nick-App</h1><p>Die App ist gesperrt.</p>${T.fid ? '<button class="btn" data-act="t-fidauf">Mit Face ID entsperren</button><h2>Oder mit Passwort</h2>' : ''}
+    <form data-form="t-auf"><input type="password" name="pw" placeholder="Passwort" autocomplete="current-password" required><button class="btn ${T.fid ? 'alt' : ''}">Entsperren</button></form>`;
+}
+const mehrView = () => `<h1>Mehr</h1><h2>Sicherheit</h2>
+  ${tresor.fid ? '<button class="btn alt" data-act="t-fidaus">Face ID ausschalten</button>' : window.PublicKeyCredential ? '<button class="btn" data-act="t-fidein">Face ID einschalten</button>' : ''}
+  <button class="btn alt" data-act="t-sperren">Jetzt sperren</button>
+  <h2>Passwort ändern</h2><form data-form="t-pw">${pwFelder}<button class="btn alt">Neues Passwort speichern</button></form>
+  <h2>Backup</h2><p>Deine Daten liegen nur auf diesem Handy. Sichere sie regelmäßig in „Dateien“. Das Backup ist verschlüsselt und braucht das Passwort, das beim Sichern galt.</p>
+  <p>Letztes Backup: ${db.backup ? esc(datum(db.backup)) : 'noch keins'}</p>
+  <button class="btn" data-act="export">Backup sichern</button><button class="btn alt" data-act="import">Backup einspielen</button>${dateiFeld}`;
 async function tresorKlick(b) {
   const T = tresor, a = b.dataset.act;
   if (a === 't-fidein' || a === 't-fidauf') return faceidKlick(b);
@@ -240,14 +279,17 @@ async function tresorSubmit(form, f) {
   if (knopf.disabled) return;
   knopf.disabled = true;
   try {
-    if (form.dataset.form === 't-neu') {
+    const art = form.dataset.form;
+    if (art === 't-neu' || art === 't-pw') {
       if (f.pw !== f.pw2) return alert('Die Passwörter sind nicht gleich.');
-      const salt = b64(crypto.getRandomValues(new Uint8Array(16))), roh = await schluessel(f.pw, salt), key = await aesKey(roh);
-      const meta = { id: 'meta', salt, ...await zu(key, 'ok') };
-      await store('readwrite', s => s.put(meta)); T.meta = meta; T.roh = roh; T.key = key;
-    } else if (form.dataset.form === 't-auf') {
-      const roh = await schluessel(f.pw, T.meta.salt);
-      try { await auf(await aesKey(roh), T.meta); } catch (e) { return alert('Falsches Passwort.'); }
+      const roh = art === 't-neu' ? crypto.getRandomValues(new Uint8Array(32)).buffer : T.roh;
+      const meta = await metaNeu(f.pw, roh);
+      await store('readwrite', s => s.put(meta)); T.meta = meta;
+      if (art === 't-neu') await oeffnen(roh);
+      else alert('Das neue Passwort gilt ab jetzt. Mach am besten gleich ein neues Backup.');
+    } else if (art === 't-auf') {
+      let roh;
+      try { roh = await rohAusPasswort(f.pw, T.meta); } catch (e) { return alert('Falsches Passwort.'); }
       await oeffnen(roh);
     } else {
       const x = { art: f.art, name: f.name.trim(), nummer: f.nummer.trim(), code: f.code, bis: f.bis, notiz: f.notiz.trim(), fotos: T.entwurf.fotos };
@@ -263,7 +305,7 @@ async function tresorSubmit(form, f) {
 }
 let versteckt = 0;
 document.addEventListener('visibilitychange', () => {
-  document.body.classList.toggle('verdeckt', document.hidden && seite === 'tresor');
+  document.body.classList.toggle('verdeckt', document.hidden);
   if (document.hidden) versteckt = Date.now();
   else if (tresor.key && Date.now() - versteckt > 180000) { sperren(); render(); }
 });
@@ -290,18 +332,17 @@ const module = {
       <h2>Einträge</h2>
       ${[...db.finanzen].sort((a, b) => b.datum.localeCompare(a.datum)).map(x => `<div class="row"><div class="grow">${esc(x.text)}<small>${esc(datum(x.datum))}</small></div><b class="${x.cent < 0 ? 'minus' : 'plus'}">${euro(x.cent)}</b><button class="del" data-del="finanzen:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}`
   },
-  tresor: { name: 'Persönlich', info: () => !tresor.meta ? 'Noch nicht eingerichtet' : tresor.key ? tresor.liste.length + ' Einträge' : 'Gesperrt', view: tresorView }
+  tresor: { name: 'Persönlich', info: () => tresor.liste.length + (tresor.liste.length === 1 ? ' Eintrag' : ' Einträge'), view: tresorView }
 };
 const seiten = {
   start: { name: 'Start', view: () => `<h1>Nick-App</h1><div class="tiles">${Object.entries(module).map(([k, m]) => `<button class="tile" data-go="${k}"><b>${m.name}</b><span>${m.info()}</span></button>`).join('')}</div>` },
   ...module,
-  backup: { name: 'Backup', view: () => `<h1>Backup</h1><p>Deine Daten liegen nur auf diesem Handy. Sichere sie regelmäßig in „Dateien“. Der Bereich „Persönlich“ bleibt in der Sicherung verschlüsselt und braucht dein Passwort. Airsoft und Finanzen sind darin unverschlüsselt.</p>
-    <p>Letztes Backup: ${db.backup ? esc(datum(db.backup)) : 'noch keins'}</p>
-    <button class="btn" data-act="export">Backup sichern</button><button class="btn alt" data-act="import">Backup einspielen</button>
-    <input type="file" id="datei" accept=".json,application/json" hidden>` }
+  mehr: { name: 'Mehr', view: mehrView }
 };
 let seite = 'start';
 function render() {
+  if (!tresor.key) { $('#main').innerHTML = sperrView(); $('#nav').innerHTML = ''; $('#nav').hidden = true; return; }
+  $('#nav').hidden = false;
   $('#main').innerHTML = seiten[seite].view();
   $('#nav').innerHTML = Object.entries(seiten).map(([k, s]) => `<button data-go="${k}" class="${k === seite ? 'on' : ''}">${s.name}</button>`).join('');
 }
@@ -314,8 +355,8 @@ function parseBetrag(s) {
 async function exportieren() {
   const tag = heute();
   let roh;
-  try { roh = (await alleRoh()).filter(x => x.id !== 'faceid'); } catch (e) { return alert('Der Bereich „Persönlich“ ließ sich nicht lesen. Es wurde kein Backup erstellt.'); }
-  const file = new File([JSON.stringify({ ...db, backup: tag, tresor: roh }, null, 2)], 'nick-app-backup-' + tag + '.json', { type: 'application/json' });
+  try { await speichern; roh = (await alleRoh()).filter(x => x.id !== 'faceid'); } catch (e) { return alert('Die Daten ließen sich nicht lesen. Es wurde kein Backup erstellt.'); }
+  const file = new File([JSON.stringify({ app: 'nick-app', format: 2, datum: tag, tresor: roh })], 'nick-app-backup-' + tag + '.json', { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
@@ -344,18 +385,23 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'datei' && e.target.files[0]) {
     try {
       const neu = JSON.parse(await e.target.files[0].text());
-      const ok = Array.isArray(neu.airsoft) && Array.isArray(neu.finanzen) && neu.finanzen.every(x => Number.isFinite(x.cent) && typeof x.datum === 'string')
+      const v2 = neu.format === 2;
+      const ok = (v2 ? Array.isArray(neu.tresor) && neu.tresor.length > 0 : Array.isArray(neu.airsoft) && Array.isArray(neu.finanzen) && neu.finanzen.every(x => Number.isFinite(x.cent) && typeof x.datum === 'string'))
         && (neu.tresor === undefined || (Array.isArray(neu.tresor) && neu.tresor.every(x => ['id', 'iv', 'data'].every(k => typeof x[k] === 'string')) && (!neu.tresor.length || neu.tresor.some(x => x.id === 'meta' && typeof x.salt === 'string'))));
       if (!ok) throw 0;
       if (confirm('Alle jetzigen Daten durch das Backup ersetzen?')) {
         const { tresor: roh, ...rest } = neu;
-        // Backups ohne (oder mit leerem) Tresor lassen den vorhandenen unberührt.
+        await speichern;
         if (roh && roh.length) {
-          try { await store('readwrite', s => { s.clear(); roh.filter(x => x.id !== 'faceid').forEach(x => s.put(x)); }); }
-          catch (err) { alert('Einspielen hat nicht geklappt. Es wurde nichts geändert.'); return render(); }
-          sperren(); await metaLaden();
-        }
-        db = { ...leer(), ...rest }; save();
+          // Alte Backups haben Airsoft/Finanzen offen: kurz zwischenlagern, das nächste Entsperren verschlüsselt sie.
+          try {
+            if (!v2) localStorage.setItem(KEY, JSON.stringify(rest));
+            await store('readwrite', s => { s.clear(); roh.filter(x => x.id !== 'faceid').forEach(x => s.put(x)); });
+          } catch (err) { if (tresor.meta) try { localStorage.removeItem(KEY); } catch (e) {} alert('Einspielen hat nicht geklappt. Es wurde nichts geändert.'); return render(); }
+          sperren(); await metaLaden(); seite = 'start';
+          alert('Backup eingespielt. Entsperre jetzt mit dem Passwort, das beim Sichern galt.');
+        } else if (tresor.key) { db = { ...leer(), ...rest }; save(); }
+        else { localStorage.setItem(KEY, JSON.stringify(rest)); alert('Backup eingelesen. Leg jetzt noch ein Passwort fest.'); }
       }
     } catch (err) { alert('Das ist kein gültiges Nick-App-Backup.'); }
     render();
@@ -376,7 +422,7 @@ document.addEventListener('submit', e => {
   save(); render();
 });
 render();
-metaLaden().then(render).catch(() => {});
+metaLaden().then(render).catch(() => { tresor.status = 'fehler'; render(); });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
