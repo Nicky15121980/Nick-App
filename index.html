@@ -49,6 +49,9 @@ textarea{width:100%;min-height:90px;font:inherit;color:var(--text);background:va
 #voll{position:fixed;inset:0;background:#000;z-index:9;display:flex;align-items:center}#voll img{width:100%;max-height:100%;object-fit:contain}
 body.verdeckt main{visibility:hidden}body.verdeckt #voll{display:none}
 nav[hidden]{display:none}
+.monat{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.monat button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:24px}.monat b{font-size:19px}
+.item.z{min-height:54px}.hinweis{border:1px solid var(--accent);border-radius:16px;padding:16px;margin-bottom:16px}.hinweis b{font-size:18px}
+.tabs button{padding:0 4px}
 .pfad{background:none;border:0;color:var(--accent);font:600 16px system-ui;padding:0;min-height:44px;margin-top:-12px}
 .wbild{width:76px;height:60px;border-radius:10px;object-fit:cover;background:var(--card);flex:none;border:1px solid var(--line)}
 .item.w{min-height:84px}.sort{margin:14px 0 4px}
@@ -61,13 +64,14 @@ nav[hidden]{display:none}
 <nav id="nav"></nav>
 <script>
 const KEY = 'nick-app';
-const leer = () => ({ airsoft: [], finanzen: [], verliehen: [], wSort: 'name', backup: null });
+const leer = () => ({ airsoft: [], finanzen: [], verliehen: [], wSort: 'name', gehalt: [], fix: [], geaendert: true, backup: null });
 let db = leer();
 // Bis zur App-Sperre lagen Airsoft und Finanzen offen im localStorage; oeffnen() übernimmt sie verschlüsselt.
 const altLesen = () => { try { return { ...leer(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return null; } };
 
 let speichern = Promise.resolve();
-function save() {
+function save(still) {
+  if (!still) db.geaendert = true;
   const { key } = tresor, stand = JSON.parse(JSON.stringify(db));
   if (!key) return speichern;
   speichern = speichern.then(async () => { const x = { id: 'app', ...await zu(key, stand) }; await store('readwrite', s => s.put(x)); })
@@ -80,7 +84,6 @@ const euro = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currenc
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const datum = d => d.split('-').reverse().join('.');
 const heute = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-const saldo = () => db.finanzen.reduce((s, x) => s + x.cent, 0);
 
 // ---- Tresor: Einträge und Fotos liegen AES-verschlüsselt in IndexedDB ----
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
@@ -108,7 +111,7 @@ async function zu(key, obj) {
   return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))) };
 }
 const auf = async (key, x) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(x.iv) }, key, unb64(x.data))));
-function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); db = leer(); finTab = 'konto'; leihId = null; airZurueck(); const v = $('#voll'); if (v) v.remove(); }
+function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); db = leer(); finTab = 'konto'; leihId = null; fixId = null; finMonat = ''; airZurueck(); const v = $('#voll'); if (v) v.remove(); }
 async function metaLaden() {
   tresor.meta = await store('readonly', s => s.get('meta')) || null;
   tresor.fid = await store('readonly', s => s.get('faceid')) || null;
@@ -257,7 +260,8 @@ const mehrView = () => `<h1>Mehr</h1><h2>Sicherheit</h2>
   <h2>Passwort ändern</h2><form data-form="t-pw">${pwFelder}<button class="btn alt">Neues Passwort speichern</button></form>
   <h2>Backup</h2><p>Deine Daten liegen nur auf diesem Handy. Sichere sie regelmäßig in „Dateien“. Das Backup ist verschlüsselt und braucht das Passwort, das beim Sichern galt.</p>
   <p>Letztes Backup: ${db.backup ? esc(datum(db.backup)) : 'noch keins'}</p>
-  <button class="btn" data-act="export">Backup sichern</button><button class="btn alt" data-act="import">Backup einspielen</button>${dateiFeld}`;
+  <button class="btn" data-act="export">Backup sichern</button><button class="btn alt" data-act="import">Backup einspielen</button>${dateiFeld}
+  <button class="btn alt" data-act="b-kal">Monatliche Erinnerung in den Kalender</button>`;
 async function tresorKlick(b) {
   const T = tresor, a = b.dataset.act;
   if (a === 't-fidein' || a === 't-fidauf') return faceidKlick(b);
@@ -274,7 +278,7 @@ async function tresorKlick(b) {
   if (a === 't-sperren') sperren();
   if (a === 't-loeschen') {
     if (!confirm('Eintrag mit Fotos endgültig löschen?')) return;
-    try { await store('readwrite', s => s.delete(T.id)); } catch (e) { return alert('Löschen hat nicht geklappt.'); }
+    try { await store('readwrite', s => s.delete(T.id)); save(); } catch (e) { return alert('Löschen hat nicht geklappt.'); }
     T.liste = T.liste.filter(x => x.id !== T.id); T.ansicht = 'liste';
   }
   render(); scrollTo(0, 0);
@@ -291,7 +295,7 @@ async function tresorSubmit(form, f) {
       const meta = await metaNeu(f.pw, roh);
       await store('readwrite', s => s.put(meta)); T.meta = meta;
       if (art === 't-neu') await oeffnen(roh);
-      else alert('Das neue Passwort gilt ab jetzt. Mach am besten gleich ein neues Backup.');
+      else save(), alert('Das neue Passwort gilt ab jetzt. Mach am besten gleich ein neues Backup.');
     } else if (art === 't-auf') {
       let roh;
       try { roh = await rohAusPasswort(f.pw, T.meta); } catch (e) { return alert('Falsches Passwort.'); }
@@ -302,7 +306,7 @@ async function tresorSubmit(form, f) {
       if (x.code && !strichcode(x.code, x.nummer)) return alert(x.code === 'ean' ? 'Für EAN-13 braucht es eine gültige 13-stellige Nummer. Sonst „Code 128“ oder „Kein Strichcode“ wählen.' : 'Für den Strichcode bitte eine Nummer ohne Umlaute eintragen.');
       const i = T.id || id(), roh = { id: i, ...await zu(T.key, x) };
       await store('readwrite', s => s.put(roh));
-      T.liste = [...T.liste.filter(y => y.id !== i), { ...x, id: i }]; T.id = i; T.ansicht = 'detail'; T.entwurf = null;
+      save(); T.liste = [...T.liste.filter(y => y.id !== i), { ...x, id: i }]; T.id = i; T.ansicht = 'detail'; T.entwurf = null;
     }
     render(); scrollTo(0, 0);
   } catch (e) { alert('Das hat nicht geklappt. Es wurde nichts gespeichert.'); }
@@ -319,7 +323,7 @@ document.addEventListener('visibilitychange', () => {
 let finTab = 'konto', leihId = null;
 const offen = x => x.cent - x.zurueck.reduce((s, z) => s + z.cent, 0);
 const offenGesamt = () => db.verliehen.reduce((s, x) => s + offen(x), 0);
-const finTabs = () => `<h1>Finanzen</h1><div class="tabs"><button data-act="l-konto" class="${finTab === 'konto' ? 'on' : ''}">Übersicht</button><button data-act="l-liste" class="${finTab === 'verliehen' ? 'on' : ''}">Verliehen</button></div>`;
+const finTabs = () => `<h1>Finanzen</h1><div class="tabs">${[['l-konto', 'konto', 'Monat'], ['g-fix', 'fix', 'Fixkosten'], ['l-liste', 'verliehen', 'Verliehen']].map(([a, k, n]) => `<button data-act="${a}" class="${finTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 const leihInfo = x => (offen(x) ? (x.bis ? (x.bis < heute() ? '<span class="minus">Überfällig seit ' : '<span>Zurück bis ') + esc(datum(x.bis)) + '</span>' : 'Seit ' + esc(datum(x.datum))) : 'Zurückgezahlt') + (offen(x) && x.zurueck.length ? ' · von ' + euro(x.cent) : '');
 function verliehenView() {
   const x = db.verliehen.find(x => x.id === leihId);
@@ -328,7 +332,7 @@ function verliehenView() {
     ${x.bis ? `<div class="feld"><small>Zurück bis</small>${esc(datum(x.bis))}</div>` : ''}${x.notiz ? `<div class="feld"><small>Wofür</small>${esc(x.notiz)}</div>` : ''}
     ${offen(x) ? `<h2>Rückzahlung</h2><form data-form="rueck"><input name="betrag" aria-label="Betrag" inputmode="decimal" value="${(offen(x) / 100).toFixed(2).replace('.', ',')}" required><input name="datum" aria-label="Datum" type="date" value="${heute()}" required><button class="btn">Rückzahlung speichern</button></form>` : ''}
     ${x.zurueck.length ? '<h2>Bisher zurück</h2>' + x.zurueck.map(z => `<div class="row"><div class="grow">${esc(datum(z.datum))}</div><b class="plus">${euro(z.cent)}</b><button class="del" data-act="l-zweg" data-id="${esc(z.id)}" aria-label="Löschen">×</button></div>`).join('') : ''}
-    <button class="btn alt" data-act="l-liste">Zurück zur Liste</button><button class="btn alt weg" data-act="l-weg">Eintrag löschen</button>`;
+    ${offen(x) && x.bis ? '<button class="btn alt" data-act="l-kal">Rückgabetermin in den Kalender</button>' : ''}<button class="btn alt" data-act="l-liste">Zurück zur Liste</button><button class="btn alt weg" data-act="l-weg">Eintrag löschen</button>`;
   const zeile = x => `<button class="item" data-act="l-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}<small>${leihInfo(x)}</small></span><b>${euro(offen(x) || x.cent)}</b></button>`;
   const auf = db.verliehen.filter(offen).sort((a, b) => (a.bis || '9').localeCompare(b.bis || '9') || a.datum.localeCompare(b.datum)), zu = db.verliehen.filter(x => !offen(x));
   return `${finTabs()}<p>Bekommst du noch zurück</p><div class="sum">${euro(offenGesamt())}</div>
@@ -339,7 +343,8 @@ function verliehenView() {
 }
 function leihKlick(b) {
   const a = b.dataset.act, x = db.verliehen.find(x => x.id === leihId);
-  if (a === 'l-konto' || a === 'l-liste') { finTab = a === 'l-konto' ? 'konto' : 'verliehen'; leihId = null; }
+  if (a === 'l-konto' || a === 'l-liste') { finTab = a === 'l-konto' ? 'konto' : 'verliehen'; leihId = null; fixId = null; }
+  if (a === 'l-kal') return termin('Geld zurück: ' + x.name, x.bis, 'Noch offen: ' + euro(offen(x)));
   if (a === 'l-zeig') leihId = b.dataset.id;
   if (a === 'l-zweg') { if (!confirm('Rückzahlung löschen?')) return; x.zurueck = x.zurueck.filter(z => z.id !== b.dataset.id); save(); }
   if (a === 'l-weg') { if (!confirm('Eintrag mit allen Rückzahlungen löschen?')) return; db.verliehen = db.verliehen.filter(y => y !== x); leihId = null; save(); }
@@ -351,6 +356,138 @@ function leihSubmit(art, f) {
   if (art === 'leihe') { const name = f.name.trim(); if (!name) return; db.verliehen.push({ id: id(), name, cent, datum: f.datum, bis: f.bis, notiz: f.notiz.trim(), zurueck: [] }); }
   else { if (cent > offen(x)) return alert('Das ist mehr, als noch offen ist (' + euro(offen(x)) + ').'); x.zurueck.push({ id: id(), cent, datum: f.datum }); }
   save(); render(); scrollTo(0, 0);
+}
+
+// ---- Kalendertermin über das Teilen-Menü (ein Download würde die Homescreen-App auf iOS hängen lassen) ----
+async function termin(titel, tag, text, regel) {
+  const e = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), d = tag.replace(/-/g, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nick-App//DE', 'BEGIN:VEVENT', 'UID:' + id() + '@nick-app', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''),
+    'DTSTART:' + d + 'T100000', 'DTEND:' + d + 'T101500', ...(regel ? ['RRULE:' + regel] : []), 'SUMMARY:' + e(titel), 'DESCRIPTION:' + e(text), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e(titel), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  const file = new File([ics], 'termin.ics', { type: 'text/calendar' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else if (navigator.standalone) alert('Dieses iPhone kann den Termin nicht übergeben. Bitte trag ihn von Hand ein.');
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
+  } catch (err) { if (err.name !== 'AbortError') alert('Der Termin ließ sich nicht übergeben.'); }
+}
+
+// ---- Finanzen: Gehalt und Fixkosten haben Stufen { ab: 'JJJJ-MM', cent }, damit alte Monate richtig bleiben ----
+let fixId = null, finMonat = '';
+const RHYTHMUS = { 1: 'monatlich', 3: 'vierteljährlich', 6: 'halbjährlich', 12: 'jährlich' };
+const KATEGORIEN = ['Wohnen', 'Strom & Internet', 'Versicherung', 'Auto', 'Abos', 'Kredit', 'Lebenshaltung', 'Sonstiges'];
+const jetzt = () => heute().slice(0, 7);
+const mNr = m => +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1;
+const mAus = n => Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0');
+const mName = m => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+const stufe = (l, m) => l.filter(s => s.ab <= m).sort((a, b) => b.ab.localeCompare(a.ab))[0];
+const fixStufe = (x, m) => x.ende && m > x.ende ? null : stufe(x.stufen, m);
+const proMonat = s => s ? Math.round(s.cent / s.alle) : 0;
+const summe = l => l.reduce((a, b) => a + b, 0);
+const stufeSetzen = (l, s) => [...l.filter(y => y.ab !== s.ab), s].sort((a, b) => a.ab.localeCompare(b.ab));
+function monatsWerte(m) {
+  const g = stufe(db.gehalt, m), einzeln = db.finanzen.filter(x => x.datum.startsWith(m));
+  const w = { gehalt: g ? g.cent : 0, hatGehalt: !!g, fix: summe(db.fix.map(x => proMonat(fixStufe(x, m)))), ein: summe(einzeln.filter(x => x.cent > 0).map(x => x.cent)), aus: -summe(einzeln.filter(x => x.cent < 0).map(x => x.cent)), einzeln };
+  w.rest = w.gehalt + w.ein - w.fix - w.aus;
+  return w;
+}
+function faelligIn(x, m) {
+  const s = fixStufe(x, m);
+  if (!s || !x.faellig || (mNr(m) - mNr(x.faellig)) % s.alle) return null;
+  const letzter = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
+  return m + '-' + String(Math.min(+x.faellig.slice(8), letzter)).padStart(2, '0');
+}
+function naechste(x) {
+  for (let n = mNr(jetzt()), i = 0; i < 13; i++) { const d = faelligIn(x, mAus(n + i)); if (d && d >= heute()) return d; }
+  return null;
+}
+function monatView() {
+  const m = finMonat || jetzt(), w = monatsWerte(m), jahr = m.slice(0, 4);
+  const jahresSumme = -summe(db.finanzen.filter(x => x.cent < 0 && x.datum.startsWith(jahr)).map(x => x.cent));
+  const gross = db.fix.filter(x => (fixStufe(x, m) || { alle: 1 }).alle > 1).map(x => [faelligIn(x, m), x]).filter(x => x[0]).sort((a, b) => a[0].localeCompare(b[0]));
+  const zeile = (a, n, k, c, minus) => `<button class="item z" data-act="${a}"><span>${n}${k ? `<small>${k}</small>` : ''}</span><b class="${c ? (minus ? 'minus' : 'plus') : ''}">${euro(minus && c ? -c : c)}</b></button>`;
+  const fest = (n, c, minus) => `<div class="row"><div class="grow">${n}</div><b class="${c ? (minus ? 'minus' : 'plus') : ''}">${euro(minus && c ? -c : c)}</b></div>`;
+  return `${finTabs()}<div class="monat"><button data-act="g-vor" aria-label="Monat zurück">‹</button><b>${mName(m)}</b><button data-act="g-nach" aria-label="Monat weiter">›</button></div>
+    ${w.hatGehalt ? `<p>Bleibt übrig</p><div class="sum ${w.rest < 0 ? 'minus' : ''}">${euro(w.rest)}</div>` : `<p>Ausgaben</p><div class="sum">${euro(w.fix + w.aus)}</div><button class="btn alt" data-act="g-gehalt">Gehalt eintragen</button>`}
+    <div style="margin-top:14px">${w.hatGehalt ? zeile('g-gehalt', 'Gehalt', 'Tippen zum Ändern', w.gehalt) : ''}${w.ein ? fest('Sondereinnahmen', w.ein) : ''}${zeile('g-fix', 'Fixkosten', 'Jahresbeiträge auf den Monat umgelegt', w.fix, true)}${fest('Sonderausgaben', w.aus, true)}</div>
+    ${w.hatGehalt && db.fix.length && !db.fix.some(x => x.kat === 'Lebenshaltung' && fixStufe(x, m)) ? '<p style="margin-top:14px">Einkäufe und Tanken sind noch nicht drin. Leg dafür unter Fixkosten einen Schätzbetrag „Lebenshaltung“ an.</p>' : ''}
+    ${gross.length ? `<h2>Größere Abbuchungen im ${mName(m)}</h2>` + gross.map(([d, x]) => `<div class="row"><div class="grow">${esc(x.name)}<small>${esc(datum(d))}</small></div><b>${euro(fixStufe(x, m).cent)}</b></div>`).join('') : ''}
+    <h2>Neue Sonderausgabe</h2>
+    <form data-form="finanzen"><select name="art" aria-label="Art"><option value="-1">Sonderausgabe</option><option value="1">Sondereinnahme</option></select>
+    <input name="betrag" inputmode="decimal" placeholder="Betrag, z. B. 24,90" required><input name="text" placeholder="Wofür?" required maxlength="100">
+    <input name="datum" aria-label="Datum" type="date" value="${m === jetzt() ? heute() : m + '-01'}" required><button class="btn">Speichern</button></form>
+    <h2>Einträge im ${mName(m)}</h2>
+    ${[...w.einzeln].sort((a, b) => b.datum.localeCompare(a.datum)).map(x => `<div class="row"><div class="grow">${esc(x.text)}<small>${esc(datum(x.datum))}</small></div><b class="${x.cent < 0 ? 'minus' : 'plus'}">${euro(x.cent)}</b><button class="del" data-del="finanzen:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}
+    <p style="margin-top:18px">Sonderausgaben ${jahr} gesamt: <b>${euro(jahresSumme)}</b></p>`;
+}
+const stufenListe = (l, art) => [...l].reverse().map(s => `<div class="row"><div class="grow">ab ${mName(s.ab)}${s.alle ? `<small>${RHYTHMUS[s.alle]}</small>` : ''}</div><b>${euro(s.cent)}</b>${art === 'gehalt' || l.length > 1 ? `<button class="del" data-act="g-sweg" data-id="${esc(s.ab)}" aria-label="Löschen">×</button>` : ''}</div>`).join('');
+const abFeld = () => `<label>Gilt ab<input name="ab" type="month" value="${jetzt()}" pattern="\\d{4}-\\d{2}" required></label>`;
+const alleFeld = v => `<select name="alle" aria-label="Rhythmus">${Object.entries(RHYTHMUS).map(([k, n]) => `<option value="${k}" ${+k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+const katFeld = v => `<select name="kat" aria-label="Kategorie">${KATEGORIEN.map(k => `<option ${k === v ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`;
+function gehaltView() {
+  const g = stufe(db.gehalt, jetzt());
+  return `${pfad('l-konto', 'Finanzen')}<h1>Gehalt</h1>${g ? `<p>Netto im Monat</p><div class="sum">${euro(g.cent)}</div>` : '<p>Trag dein Nettogehalt ein, also das, was auf dem Konto ankommt.</p>'}
+    <h2>${db.gehalt.length ? 'Neues Gehalt' : 'Gehalt eintragen'}</h2><form data-form="g-gehalt"><input name="betrag" inputmode="decimal" placeholder="Netto, z. B. 2.500" required>${abFeld()}<button class="btn">Speichern</button></form>
+    <p style="margin-top:12px">Frühere Monate behalten den alten Betrag. Weihnachtsgeld oder Bonus trägst du als Sondereinnahme ein.</p>
+    ${db.gehalt.length ? '<h2>Verlauf</h2>' + stufenListe(db.gehalt, 'gehalt') : ''}`;
+}
+function fixView() {
+  if (fixId === 'neu') return `${pfad('g-fix', 'Fixkosten')}<h1>Neue Fixkosten</h1><form data-form="g-neu"><input name="name" placeholder="Name, z. B. Miete" required maxlength="60">${katFeld()}<input name="betrag" inputmode="decimal" placeholder="Betrag pro Abbuchung" required>${alleFeld(1)}${abFeld()}
+    <label>Nächste Abbuchung (optional)<input name="faellig" type="date"></label><button class="btn">Speichern</button></form>`;
+  const x = db.fix.find(x => x.id === fixId), m = jetzt();
+  if (x) {
+    const s = fixStufe(x, m), l = s || x.stufen[x.stufen.length - 1], n = naechste(x);
+    return `${pfad('g-fix', 'Fixkosten')}<h1>${esc(x.name)}</h1><p>Pro Monat</p><div class="sum">${euro(proMonat(s))}</div>
+      <div class="feld"><small>Abbuchung</small>${euro(l.cent)} ${RHYTHMUS[l.alle]}</div>${n ? `<div class="feld"><small>Nächste Abbuchung</small>${esc(datum(n))}</div>` : ''}
+      ${x.ende ? `<div class="feld"><small>Letzter Monat</small>${mName(x.ende)}</div>` : ''}
+      <h2>Betrag ändern</h2><form data-form="g-stufe"><input name="betrag" inputmode="decimal" placeholder="Neuer Betrag" required>${alleFeld(l.alle)}${abFeld()}<button class="btn">Neuen Betrag speichern</button></form>
+      <h2>Verlauf</h2>${stufenListe(x.stufen)}
+      <h2>Angaben</h2><form data-form="g-daten"><input name="name" aria-label="Name" value="${esc(x.name)}" required maxlength="60">${katFeld(x.kat)}<label>Abbuchung am (optional)<input name="faellig" type="date" value="${esc(x.faellig)}"></label>
+      <label>Letzter Monat, falls gekündigt (optional)<input name="ende" type="month" value="${esc(x.ende)}"></label><button class="btn alt">Angaben speichern</button></form>
+      <button class="btn alt weg" data-act="g-weg">Löschen</button>`;
+  }
+  const aktiv = db.fix.filter(x => fixStufe(x, m)), rest = db.fix.filter(x => !fixStufe(x, m)), ges = summe(aktiv.map(x => proMonat(fixStufe(x, m))));
+  const zeile = x => { const s = fixStufe(x, m), n = s && s.alle > 1 && naechste(x); return `<button class="item" data-act="g-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}${!s ? `<small>${x.ende && x.ende < m ? 'Beendet' : 'Ab ' + mName(x.stufen[0].ab)}</small>` : s.alle > 1 ? `<small>${euro(s.cent)} ${RHYTHMUS[s.alle]}${n ? ' · ' + esc(datum(n)) : ''}</small>` : ''}</span><b>${s ? euro(proMonat(s)) : ''}</b></button>`; };
+  return `${finTabs()}<p>Fixkosten pro Monat</p><div class="sum">${euro(ges)}</div><p>Im Jahr rund ${euro(summe(aktiv.map(x => { const s = fixStufe(x, m); return s.cent * 12 / s.alle; })))}</p>
+    <button class="btn" data-act="g-neu">+ Neue Fixkosten</button>
+    ${KATEGORIEN.map(k => [k, aktiv.filter(x => x.kat === k)]).filter(k => k[1].length).map(([k, l]) => `<h2>${esc(k)} · ${euro(summe(l.map(x => proMonat(fixStufe(x, m)))))}</h2>` + l.sort((a, b) => a.name.localeCompare(b.name, 'de')).map(zeile).join('')).join('') || '<p style="margin-top:18px">Noch keine Fixkosten eingetragen.</p>'}
+    ${rest.length ? '<h2>Nicht aktiv</h2>' + rest.map(zeile).join('') : ''}`;
+}
+function finKlick(b) {
+  const a = b.dataset.act, x = db.fix.find(x => x.id === fixId);
+  if (a === 'g-vor' || a === 'g-nach') { finMonat = mAus(mNr(finMonat || jetzt()) + (a === 'g-vor' ? -1 : 1)); return render(); }
+  if (a === 'g-fix') { finTab = 'fix'; fixId = null; leihId = null; }
+  if (a === 'g-gehalt') finTab = 'gehalt';
+  if (a === 'g-neu') fixId = 'neu';
+  if (a === 'g-zeig') fixId = b.dataset.id;
+  if (a === 'g-weg') { if (!confirm('Ganz löschen? Dann fehlt der Posten auch in früheren Monaten. Bei einer Kündigung lieber den letzten Monat eintragen.')) return; db.fix = db.fix.filter(y => y !== x); fixId = null; save(); }
+  if (a === 'g-sweg') {
+    if (!confirm('Diesen Betrag aus dem Verlauf löschen?')) return;
+    const ohne = l => l.filter(s => s.ab !== b.dataset.id);
+    if (finTab === 'gehalt') db.gehalt = ohne(db.gehalt); else x.stufen = ohne(x.stufen);
+    save(); return render();
+  }
+  render(); scrollTo(0, 0);
+}
+function finSubmit(art, f) {
+  const x = db.fix.find(x => x.id === fixId), name = (f.name || '').trim(), cent = f.betrag === undefined ? 1 : parseBetrag(f.betrag);
+  if (!cent) return alert('Bitte einen gültigen Betrag eingeben, z. B. 24,90');
+  if (f.ab !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(f.ab)) return alert('Bitte einen Monat bei „Gilt ab“ wählen.');
+  if (f.name !== undefined && !name) return;
+  if (art === 'g-gehalt') { db.gehalt = stufeSetzen(db.gehalt, { ab: f.ab, cent }); finTab = 'konto'; finMonat = ''; }
+  if (art === 'g-neu') { db.fix.push({ id: id(), name, kat: f.kat, faellig: f.faellig, ende: '', stufen: [{ ab: f.ab, cent, alle: +f.alle }] }); fixId = null; }
+  if (art === 'g-stufe') x.stufen = stufeSetzen(x.stufen, { ab: f.ab, cent, alle: +f.alle });
+  if (art === 'g-daten') Object.assign(x, { name, kat: f.kat, faellig: f.faellig, ende: f.ende });
+  save(); render(); scrollTo(0, 0);
+}
+
+// ---- Backup-Erinnerung ----
+const BACKUP_TAGE = 14;
+function backupHinweis() {
+  const leerApp = !tresor.liste.length && !['airsoft', 'finanzen', 'verliehen', 'gehalt', 'fix'].some(k => db[k].length);
+  if (leerApp || !db.geaendert) return '';
+  const tage = db.backup ? Math.round((new Date(heute()) - new Date(db.backup)) / 864e5) : null;
+  if (tage !== null && tage < BACKUP_TAGE) return '';
+  return `<div class="hinweis"><b>Zeit für ein Backup</b><p>${tage === null ? 'Du hast noch keins gemacht.' : 'Das letzte ist ' + tage + ' Tage alt.'} Leg es am besten in iCloud Drive ab.</p><button class="btn" data-act="export">Backup sichern</button></div>`;
 }
 
 // ---- Airsoft: Kacheln, Waffen liegen samt Fotos als eigene verschlüsselte Einträge (art: 'waffe') ----
@@ -406,6 +543,7 @@ function airsoftView() {
 async function waffeSpeichern(x) {
   const { id: i, ...rest } = x, roh = { id: i, ...await zu(tresor.key, rest) };
   await store('readwrite', s => s.put(roh));
+  save();
   if (tresor.key) tresor.liste = [...tresor.liste.filter(y => y.id !== i), x];
 }
 async function waffeKlick(b) {
@@ -421,7 +559,7 @@ async function waffeKlick(b) {
     if (a === 'w-uweg') { if (!confirm('Änderung löschen?')) return; await waffeSpeichern({ ...x, umbauten: x.umbauten.filter(u => u.id !== b.dataset.id) }); return render(); }
     if (a === 'w-weg') {
       if (!confirm('Waffenkarte mit Fotos und Änderungen endgültig löschen?')) return;
-      await store('readwrite', s => s.delete(x.id)); tresor.liste = tresor.liste.filter(y => y.id !== x.id); airTab = 'liste'; wId = null;
+      await store('readwrite', s => s.delete(x.id)); save(); tresor.liste = tresor.liste.filter(y => y.id !== x.id); airTab = 'liste'; wId = null;
     }
   } catch (e) { return alert('Das hat nicht geklappt. Es wurde nichts geändert.'); }
   render(); scrollTo(0, 0);
@@ -459,19 +597,13 @@ const module = {
   },
   finanzen: {
     name: 'Finanzen',
-    info: () => 'Saldo ' + euro(saldo()) + (offenGesamt() ? '<br>Verliehen ' + euro(offenGesamt()) : ''),
-    view: () => finTab === 'verliehen' ? verliehenView() : `${finTabs()}<p>Saldo aller Einträge</p><div class="sum ${saldo() < 0 ? 'minus' : ''}">${euro(saldo())}</div>
-      <h2>Neuer Eintrag</h2>
-      <form data-form="finanzen"><select name="art"><option value="-1">Ausgabe</option><option value="1">Einnahme</option></select>
-      <input name="betrag" inputmode="decimal" placeholder="Betrag, z. B. 24,90" required><input name="text" placeholder="Wofür?" required maxlength="100">
-      <input name="datum" type="date" value="${heute()}" required><button class="btn">Speichern</button></form>
-      <h2>Einträge</h2>
-      ${[...db.finanzen].sort((a, b) => b.datum.localeCompare(a.datum)).map(x => `<div class="row"><div class="grow">${esc(x.text)}<small>${esc(datum(x.datum))}</small></div><b class="${x.cent < 0 ? 'minus' : 'plus'}">${euro(x.cent)}</b><button class="del" data-del="finanzen:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}`
+    info: () => { const w = monatsWerte(jetzt()); return (w.hatGehalt ? 'Übrig ' + euro(w.rest) : 'Ausgaben ' + euro(w.fix + w.aus)) + (offenGesamt() ? '<br>Verliehen ' + euro(offenGesamt()) : ''); },
+    view: () => ({ verliehen: verliehenView, fix: fixView, gehalt: gehaltView }[finTab] || monatView)()
   },
   tresor: { name: 'Persönlich', info: () => { const n = tresor.liste.length - waffen().length; return n + (n === 1 ? ' Eintrag' : ' Einträge'); }, view: tresorView }
 };
 const seiten = {
-  start: { name: 'Start', view: () => `<h1>Nick-App</h1><div class="tiles">${Object.entries(module).map(([k, m]) => `<button class="tile" data-go="${k}"><b>${m.name}</b><span>${m.info()}</span></button>`).join('')}</div>` },
+  start: { name: 'Start', view: () => `<h1>Nick-App</h1>${backupHinweis()}<div class="tiles">${Object.entries(module).map(([k, m]) => `<button class="tile" data-go="${k}"><b>${m.name}</b><span>${m.info()}</span></button>`).join('')}</div>` },
   ...module,
   mehr: { name: 'Mehr', view: mehrView }
 };
@@ -489,15 +621,18 @@ function parseBetrag(s) {
   return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(parseFloat(s) * 100) : 0;
 }
 async function exportieren() {
-  const tag = heute();
+  const tag = heute(), vorher = { backup: db.backup, geaendert: db.geaendert };
+  const zurueck = () => { if (tresor.key) { Object.assign(db, vorher); save(true); } };
   let roh;
-  try { await speichern; roh = (await alleRoh()).filter(x => x.id !== 'faceid'); } catch (e) { return alert('Die Daten ließen sich nicht lesen. Es wurde kein Backup erstellt.'); }
+  // Backup-Datum vorher setzen, damit es auch in der gesicherten Datei stimmt.
+  Object.assign(db, { backup: tag, geaendert: false });
+  try { await save(true); roh = (await alleRoh()).filter(x => x.id !== 'faceid'); } catch (e) { zurueck(); return alert('Die Daten ließen sich nicht lesen. Es wurde kein Backup erstellt.'); }
   const file = new File([JSON.stringify({ app: 'nick-app', format: 2, datum: tag, tresor: roh })], 'nick-app-backup-' + tag + '.json', { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
-    db.backup = tag; save(); render();
-  } catch (e) { if (e.name !== 'AbortError') alert('Backup hat nicht geklappt.'); }
+  } catch (e) { zurueck(); if (e.name !== 'AbortError') alert('Backup hat nicht geklappt.'); }
+  render();
 }
 document.addEventListener('click', e => {
   if (e.target.closest('#voll')) return $('#voll').remove();
@@ -506,7 +641,9 @@ document.addEventListener('click', e => {
   if ((b.dataset.act || '').startsWith('t-')) return tresorKlick(b);
   if ((b.dataset.act || '').startsWith('l-')) return leihKlick(b);
   if ((b.dataset.act || '').startsWith('w-')) return waffeKlick(b);
-  if (b.dataset.go) { seite = b.dataset.go; leihId = null; airZurueck(); Object.assign(tresor, { ansicht: 'liste', id: null, entwurf: null }); render(); scrollTo(0, 0); }
+  if ((b.dataset.act || '').startsWith('g-')) return finKlick(b);
+  if (b.dataset.act === 'b-kal') { const m = mAus(mNr(jetzt()) + 1); return termin('Nick-App: Backup machen', m + '-01', 'In der Nick-App auf Mehr und dann auf Backup sichern tippen.', 'FREQ=MONTHLY;BYMONTHDAY=1'); }
+  if (b.dataset.go) { seite = b.dataset.go; leihId = null; fixId = null; finMonat = ''; if (finTab === 'gehalt') finTab = 'konto'; airZurueck(); Object.assign(tresor, { ansicht: 'liste', id: null, entwurf: null }); render(); scrollTo(0, 0); }
   if (b.dataset.del && confirm('Eintrag löschen?')) { const [m, i] = b.dataset.del.split(':'); db[m] = db[m].filter(x => x.id !== i); save(); render(); }
   if (b.dataset.act === 'reset') { db.airsoft.forEach(x => x.ok = false); save(); render(); }
   if (b.dataset.act === 'export') exportieren();
@@ -514,7 +651,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', async e => {
   if (e.target.dataset.check) { const x = db.airsoft.find(x => x.id === e.target.dataset.check); x.ok = e.target.checked; save(); render(); }
-  if (e.target.id === 'wsort') { db.wSort = e.target.value; save(); return render(); }
+  if (e.target.id === 'wsort') { db.wSort = e.target.value; save(true); return render(); }
   if (e.target.id === 'tfoto' && e.target.files[0]) {
     const ziel = tresor.entwurf;
     try { const bild = await bildKlein(e.target.files[0]); ziel.fotos.push(bild); if (tresor.entwurf === ziel) $('#vorschau').innerHTML = vorschau(); }
@@ -552,13 +689,14 @@ document.addEventListener('submit', e => {
   if (e.target.dataset.form.startsWith('t-')) return tresorSubmit(e.target, f);
   if (['leihe', 'rueck'].includes(e.target.dataset.form)) return leihSubmit(e.target.dataset.form, f);
   if (e.target.dataset.form.startsWith('w-')) return waffeSubmit(e.target, f);
+  if (e.target.dataset.form.startsWith('g-')) return finSubmit(e.target.dataset.form, f);
   const text = f.text.trim();
   if (!text) return;
   if (e.target.dataset.form === 'airsoft') db.airsoft.push({ id: id(), text, ok: false });
   else {
     const cent = parseBetrag(f.betrag);
     if (!cent) return alert('Bitte einen gültigen Betrag eingeben, z. B. 24,90');
-    db.finanzen.push({ id: id(), text, cent: cent * Number(f.art), datum: f.datum });
+    db.finanzen.push({ id: id(), text, cent: cent * Number(f.art), datum: f.datum }); finMonat = f.datum.slice(0, 7);
   }
   save(); render();
 });
