@@ -786,7 +786,7 @@ async function waffeSubmit(form, f) {
 let eId = null, eVon = null, eBereich = 'koerper';
 const ETYPEN = {
   koerper: ['Helm', 'Schutzbrille & Maske', 'Plattenträger & Weste', 'Gürtel & Holster', 'Rucksack & Taschen', 'Kleidung', 'Handschuhe', 'Schuhe', 'Funk & Gehörschutz', 'Sonstiges'],
-  waffe: ['Magazine', 'Visier & Optik', 'Akku & Ladegerät', 'Griff & Anbauteile', 'Lampe', 'Schalldämpfer', 'Riemen', 'Koffer & Tasche', 'Sonstiges']
+  waffe: ['Magazine', 'Internals', 'Visier & Optik', 'Akku & Ladegerät', 'Griff & Anbauteile', 'Lampe', 'Schalldämpfer', 'Riemen', 'Koffer & Tasche', 'Sonstiges']
 };
 const UNSORTIERT = 'Noch nicht sortiert';
 const kats = b => [...new Set([...(ausr(b).some(x => x.typ === UNSORTIERT) ? [UNSORTIERT] : []), ...ETYPEN[b].slice(0, -1), ...db.eKat[b], ...ausr(b).map(x => x.typ), 'Sonstiges'])];
@@ -803,7 +803,7 @@ async function vieleSpeichern(l) {
 const verschoben = (x, ziel) => { const [bereich, typ] = [ziel.slice(0, ziel.indexOf('|')), ziel.slice(ziel.indexOf('|') + 1)]; return { ...x, stueck: eStueck(x), bereich, typ, waffen: [], montiert: bereich === 'waffe' ? mont(x) : {} }; };
 function ueberView() {
   const l = umbautenAlle();
-  return `${pfad('e-waffe', 'Zubehör')}<h1>Ins Zubehör übernehmen</h1><p>Name, Preis und Kaufdatum kommen mit, die Menge steht erst auf 0. Bei der Waffe verschwindet der Eintrag. Nimm den Haken weg, wenn etwas fest eingebaut ist.</p>
+  return `${pfad('e-waffe', 'Zubehör')}<h1>Ins Zubehör übernehmen</h1><p>Name, Preis und Kaufdatum kommen mit, die Menge steht erst auf 0. Bei der Waffe verschwindet der Eintrag. Nimm den Haken weg, wenn etwas bei der Waffe stehen bleiben soll.</p>
     <form data-form="e-ueber"><div class="wahl">${l.map(({ w, u }) => `<div class="row"><label><input type="checkbox" name="u" value="${esc(u.id)}" checked><div class="grow">${esc(u.text)}<small>${esc(w.name)} · ${esc(datum(u.datum))}</small></div></label><b>${euro(u.cent)}</b></div>`).join('')}</div><button class="btn">Übernehmen</button></form>`;
 }
 function schiebView() {
