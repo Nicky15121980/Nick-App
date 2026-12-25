@@ -702,8 +702,8 @@ async function techSpeichern(form, f) {
 }
 function airsoftView() {
   if (airTab === 'start') return `<h1>Airsoft</h1><div class="tiles"><button class="tile" data-act="w-pack">${ico('pack')}<b>Packliste</b><span>${packInfo()}</span></button><button class="tile" data-act="w-liste">${ico('airsoft')}<b>Waffen</b><span>${wAnzahl()}</span></button>
-    <button class="tile" data-act="e-waffe">${ico('zub')}<b>Zubehör</b><span>${(n => n + (n === 1 ? ' Teil' : ' Teile'))(summe(ausr('waffe').map(x => x.anzahl)))}<br>${summe(ausr('waffe').map(frei))} frei</span></button>
-    <button class="tile" data-act="e-koerper">${ico('ausr')}<b>Ausrüstung</b><span>${(n => n + (n === 1 ? ' Teil' : ' Teile'))(summe(ausr('koerper').map(x => x.anzahl)))}<br>für den Körper</span></button></div>
+    <button class="tile" data-act="e-waffe">${ico('zub')}<b>Waffen&shy;zubehör</b><span>${(n => n + (n === 1 ? ' Teil' : ' Teile'))(summe(ausr('waffe').map(x => x.anzahl)))}<br>${summe(ausr('waffe').map(frei))} frei</span></button>
+    <button class="tile" data-act="e-koerper">${ico('ausr')}<b>Ausrüstung</b><span>${(n => n + (n === 1 ? ' Hauptteil' : ' Hauptteile'))(ausr('koerper').length)}<br>${summe(ausr('kzub').map(x => x.anzahl))}× Zubehör</span></button></div>
     ${waffen().length || ausr().length ? `<div class="held nach"><p>Insgesamt ausgegeben</p><div class="sum">${euro(summe(waffen().map(wGesamt)) + summe(ausr().map(ePreis)))}</div></div>` : ''}`;
   if (airTab.startsWith('ausr')) return ausrView();
   if (airTab === 'umbau') return umbauView();
@@ -778,15 +778,21 @@ async function waffeSubmit(form, f) {
   finally { knopf.disabled = false; }
 }
 
-// ---- Ausrüstung: eigene verschlüsselte Einträge (art: 'ausr'), Zubehör kann zu mehreren Waffen gehören ----
+// ---- Ausrüstung: eigene verschlüsselte Einträge (art: 'ausr'), bereich: 'waffe' (Waffenzubehör), 'koerper' (Hauptteile wie Helm), 'kzub' (Zubehör für Hauptteile) ----
 let eId = null, eVon = null, eBereich = 'koerper';
 const ETYPEN = {
-  koerper: ['Helm', 'Schutzbrille & Maske', 'Plattenträger & Weste', 'Gürtel & Holster', 'Rucksack & Taschen', 'Kleidung', 'Handschuhe', 'Schuhe', 'Funk & Gehörschutz', 'Sonstiges'],
+  koerper: ['Plattenträger & Weste', 'Helm', 'Battlebelt', 'Schutzbrille & Maske', 'Rucksack & Taschen', 'Kleidung', 'Handschuhe', 'Schuhe', 'Sonstiges'],
+  kzub: ['Magazintaschen', 'Taschen & Pouches', 'Holster', 'Funk & Gehörschutz', 'Licht & Kamera', 'Nachtsicht & Halterung', 'Platten & Polster', 'Patches', 'Sonstiges'],
   waffe: ['Magazine', 'Internals', 'Visier & Optik', 'Akku & Ladegerät', 'Griff & Anbauteile', 'Lampe', 'Schalldämpfer', 'Riemen', 'Koffer & Tasche', 'Sonstiges']
 };
+const BTITEL = { waffe: 'Waffenzubehör', koerper: 'Ausrüstung', kzub: 'Ausrüstung' };
+// Woran Teile eines Bereichs montiert werden können
+const basen = b => b === 'waffe' ? waffen() : b === 'kzub' ? ausr('koerper') : [];
+const basis = i => [...waffen(), ...ausr('koerper')].find(w => w.id === i);
+const traegtZub = x => x.bereich === 'koerper' && ausr('kzub').some(y => mont(y)[x.id]);
 const UNSORTIERT = 'Noch nicht sortiert';
-const kats = b => [...new Set([...(ausr(b).some(x => x.typ === UNSORTIERT) ? [UNSORTIERT] : []), ...ETYPEN[b].slice(0, -1), ...db.eKat[b], ...ausr(b).map(x => x.typ), 'Sonstiges'])];
-const katAlle = (b, typ) => [['waffe', 'Zubehör'], ['koerper', 'Ausrüstung']].map(([k, n]) => `<optgroup label="${n}">${kats(k).map(c => `<option value="${k}|${esc(c)}" ${k === b && c === typ ? 'selected' : ''}>${esc(c)}</option>`).join('')}</optgroup>`).join('');
+const kats = b => [...new Set([...(ausr(b).some(x => x.typ === UNSORTIERT) ? [UNSORTIERT] : []), ...ETYPEN[b].slice(0, -1), ...(db.eKat[b] || []), ...ausr(b).map(x => x.typ), 'Sonstiges'])];
+const katAlle = (b, typ) => [['koerper', 'Ausrüstung: Hauptteile'], ['kzub', 'Ausrüstung: Zubehör'], ['waffe', 'Waffenzubehör']].map(([k, n]) => `<optgroup label="${n}">${kats(k).map(c => `<option value="${k}|${esc(c)}" ${k === b && c === typ ? 'selected' : ''}>${esc(c)}</option>`).join('')}</optgroup>`).join('');
 const umbautenAlle = () => waffen().sort(SORT.name[1]).flatMap(w => w.umbauten.map(u => ({ w, u })));
 async function vieleSpeichern(l) {
   const roh = [];
@@ -796,15 +802,16 @@ async function vieleSpeichern(l) {
   if (tresor.key) tresor.liste = [...tresor.liste.filter(y => !neu.has(y.id)), ...l];
   save();
 }
-const verschoben = (x, ziel) => { const [bereich, typ] = [ziel.slice(0, ziel.indexOf('|')), ziel.slice(ziel.indexOf('|') + 1)]; return { ...x, stueck: eStueck(x), bereich, typ, waffen: [], montiert: bereich === 'waffe' ? mont(x) : {} }; };
+const verschoben = (x, ziel) => { const [bereich, typ] = [ziel.slice(0, ziel.indexOf('|')), ziel.slice(ziel.indexOf('|') + 1)]; return { ...x, stueck: eStueck(x), bereich, typ, waffen: [], montiert: bereich === x.bereich ? mont(x) : {} }; };
+const verschiebOk = (l, ziel) => { const b = ziel.slice(0, ziel.indexOf('|')); return !l.some(x => x.bereich !== b && (montN(x) || traegtZub(x))) || confirm('Davon ist etwas montiert. Beim Verschieben in einen anderen Bereich wird es abgebaut. Weiter?'); };
 function ueberView() {
   const l = umbautenAlle();
-  return `${pfad('e-waffe', 'Zubehör')}<h1>Ins Zubehör übernehmen</h1><p>Name, Preis und Kaufdatum kommen mit, die Menge steht erst auf 0. Bei der Waffe verschwindet der Eintrag. Nimm den Haken weg, wenn etwas bei der Waffe stehen bleiben soll.</p>
+  return `${pfad('e-waffe', 'Waffenzubehör')}<h1>Ins Zubehör übernehmen</h1><p>Name, Preis und Kaufdatum kommen mit, die Menge steht erst auf 0. Bei der Waffe verschwindet der Eintrag. Nimm den Haken weg, wenn etwas bei der Waffe stehen bleiben soll.</p>
     <form data-form="e-ueber"><div class="wahl">${l.map(({ w, u }) => `<div class="row"><label><input type="checkbox" name="u" value="${esc(u.id)}" checked><div class="grow">${esc(u.text)}<small>${esc(w.name)} · ${esc(datum(u.datum))}</small></div></label><b>${euro(u.cent)}</b></div>`).join('')}</div><button class="btn">Übernehmen</button></form>`;
 }
 function schiebView() {
   const l = ausr(eBereich).sort(SORT.name[1]);
-  return `${pfad('e-liste', eBereich === 'waffe' ? 'Zubehör' : 'Ausrüstung')}<h1>Verschieben</h1><form data-form="e-schieb">
+  return `${pfad('e-liste', BTITEL[eBereich])}<h1>Verschieben</h1><form data-form="e-schieb">
     <label>In diese Kategorie<select name="ziel" id="eziel">${katAlle(eBereich, kats(eBereich).find(k => k !== UNSORTIERT))}<option value="neu">Neue Kategorie …</option></select></label>
     <label id="eneu" hidden>Name der neuen Kategorie<input name="neu" maxlength="40"></label>
     <div class="wahl"><p>Diese Artikel</p>${kats(eBereich).flatMap(k => l.filter(x => x.typ === k)).map(x => `<div class="row"><label><input type="checkbox" name="teil" value="${esc(x.id)}"><div class="grow">${esc(x.name)}<small>${esc(x.typ)}</small></div></label></div>`).join('')}</div>
@@ -831,10 +838,10 @@ async function verschieben(form, f) {
   if (ziel === 'neu') {
     const n = f.neu.trim(); if (!n) return alert('Gib der neuen Kategorie einen Namen.');
     const da = kats(eBereich).find(k => k.toLowerCase() === n.toLowerCase());
-    if (!da) db.eKat[eBereich].push(n);
+    if (!da) (db.eKat[eBereich] = db.eKat[eBereich] || []).push(n);
     ziel = eBereich + '|' + (da || n);
   }
-  if (ziel.startsWith('koerper|') && l.some(montN) && !confirm('Davon ist etwas montiert. Beim Verschieben zur Ausrüstung wird es abgebaut. Weiter?')) return;
+  if (!verschiebOk(l, ziel)) return;
   await vieleSpeichern(l.map(x => verschoben(x, ziel)));
   eBereich = ziel.slice(0, ziel.indexOf('|')); airTab = 'ausr';
 }
@@ -855,28 +862,28 @@ const eName = x => x.name + (x.anzahl > 1 ? ' (' + x.anzahl + '×)' : '');
 function mont(x) {
   let m = x.montiert;
   if (!m) { m = {}; (x.waffen || []).slice(0, x.anzahl).forEach(i => { m[i] = 1; }); }
-  return Object.fromEntries(Object.entries(m).filter(([i, n]) => n > 0 && waffen().some(w => w.id === i)));
+  return Object.fromEntries(Object.entries(m).filter(([i, n]) => n > 0 && basen(x.bereich).some(w => w.id === i)));
 }
-let umbauIntern = false;
+let umbauIntern = false, umbauBereich = 'waffe', basisId = null;
 const istIntern = x => x.typ === 'Internals';
 function montListe(w, intern) {
-  const l = ausr('waffe').filter(y => mont(y)[w.id] && istIntern(y) === intern).sort(SORT.name[1]), s = summe(l.map(y => mont(y)[w.id] * eStueck(y)));
+  const l = ausr(w.art === 'waffe' ? 'waffe' : 'kzub').filter(y => mont(y)[w.id] && istIntern(y) === intern).sort(SORT.name[1]), s = summe(l.map(y => mont(y)[w.id] * eStueck(y)));
   return `<h2>${intern ? 'Verbaute Internals' : 'Montiertes Zubehör'}${s ? ' · ' + euro(s) : ''}</h2>` + (l.map(y => `<button class="item" data-act="e-zeig" data-id="${esc(y.id)}"><span>${esc(y.name)}<small>${mont(y)[w.id]}×${intern ? '' : ' · ' + esc(y.typ)}</small></span><b>${eStueck(y) ? euro(mont(y)[w.id] * eStueck(y)) : ''}</b></button>`).join('') || `<p>${intern ? 'Noch keine Internals verbaut.' : 'Gerade ist nichts montiert.'}</p>`);
 }
-const montWert = w => summe(ausr('waffe').map(y => (mont(y)[w.id] || 0) * eStueck(y)));
+const montWert = w => summe(ausr().map(y => (mont(y)[w.id] || 0) * eStueck(y)));
 const montN = x => summe(Object.values(mont(x)));
 const frei = x => x.anzahl - montN(x);
-const wName = i => waffen().find(w => w.id === i).name;
+const wName = i => basis(i).name;
 const montText = x => Object.entries(mont(x)).map(([i, n]) => (n > 1 ? n + '× ' : '') + wName(i)).sort((a, b) => a.localeCompare(b, 'de')).join(', ');
 const stepper = (n, minus, plus, i, kannMinus, kannPlus) => `<div class="stepper"><button data-act="${minus}" data-id="${esc(i)}" aria-label="Weniger" ${kannMinus ? '' : 'disabled'}>−</button><b>${n}</b><button data-act="${plus}" data-id="${esc(i)}" aria-label="Mehr" ${kannPlus ? '' : 'disabled'}>+</button></div>`;
 function umbauView() {
-  const w = waffen().find(w => w.id === wId), l = ausr('waffe').filter(x => istIntern(x) === umbauIntern).sort(SORT.name[1]);
+  const w = basis(basisId), l = ausr(umbauBereich).filter(x => istIntern(x) === umbauIntern).sort(SORT.name[1]);
   const zeile = x => {
     const n = mont(x)[w.id] || 0, f = frei(x), wo = Object.keys(mont(x)).filter(i => i !== w.id).map(wName).join(', ');
     return `<div class="row"><label><input type="checkbox" data-mont="${esc(x.id)}" ${n ? 'checked' : ''}><div class="grow">${esc(x.name)}<small>${!x.anzahl ? 'Menge ist 0' : f ? f + ' von ' + x.anzahl + ' frei' : n && !wo ? 'Alle hier montiert' : 'Nichts frei'}${wo ? ' · an ' + esc(wo) : ''}</small></div></label>${n && x.anzahl > 1 ? stepper(n, 'e-minus', 'e-plus', x.id, true, f > 0) : ''}</div>`;
   };
   return `${pfad('e-fertig', esc(w.name))}<h1>${umbauIntern ? 'Internals verbauen' : 'Zubehör montieren'}</h1><p>Hak an, was gerade ${umbauIntern ? 'verbaut' : 'montiert'} ist. Gespeichert wird sofort.</p><button class="btn alt" data-act="e-neufuer">+ ${umbauIntern ? 'Neues Internal' : 'Neues Zubehör'} anlegen</button>
-    ${kats('waffe').map(n => [n, l.filter(x => x.typ === n)]).filter(g => g[1].length).map(([n, g]) => `<h2>${esc(n)}</h2>` + g.map(zeile).join('')).join('') || '<p class="nach">' + (umbauIntern ? 'Du hast noch keine Internals. Leg sie hier an oder verschieb Teile im Zubehör in die Kategorie Internals.' : 'Du hast noch kein Zubehör angelegt.') + '</p>'}
+    ${kats(umbauBereich).map(n => [n, l.filter(x => x.typ === n)]).filter(g => g[1].length).map(([n, g]) => `<h2>${esc(n)}</h2>` + g.map(zeile).join('')).join('') || '<p class="nach">' + (umbauIntern ? 'Du hast noch keine Internals. Leg sie hier an oder verschieb Teile im Zubehör in die Kategorie Internals.' : 'Du hast noch kein Zubehör angelegt.') + '</p>'}
     ${l.length ? '<button class="btn" data-act="e-fertig">Fertig</button>' : ''}`;
 }
 let montLaeuft = false;
@@ -890,20 +897,21 @@ async function montieren(x, aenderung) {
 }
 function umbauHaken(feld) {
   const x = ausr().find(x => x.id === feld.dataset.mont), m = mont(x);
-  if (!feld.checked) return montieren(x, { [wId]: -m[wId] });
-  if (frei(x) > 0) return montieren(x, { [wId]: 1 });
-  const von = Object.keys(m).find(i => i !== wId);
-  if (!von) return confirm('Von „' + x.name + '“ ist die Menge 0. Auf 1 setzen und montieren?') ? montieren({ ...x, stueck: eStueck(x), anzahl: 1 }, { [wId]: 1 }) : render();
+  if (!feld.checked) return montieren(x, { [basisId]: -m[basisId] });
+  if (frei(x) > 0) return montieren(x, { [basisId]: 1 });
+  const von = Object.keys(m).find(i => i !== basisId);
+  if (!von) return confirm('Von „' + x.name + '“ ist die Menge 0. Auf 1 setzen und montieren?') ? montieren({ ...x, stueck: eStueck(x), anzahl: 1 }, { [basisId]: 1 }) : render();
   if (!confirm(x.name + ' ist gerade an „' + wName(von) + '“ montiert. Hierher umbauen?')) return render();
-  return montieren(x, { [von]: -1, [wId]: 1 });
+  return montieren(x, { [von]: -1, [basisId]: 1 });
 }
-const ausrZeile = x => `<button class="item w" data-act="e-zeig" data-id="${esc(x.id)}">${x.fotos[0] ? `<img class="wbild" src="${esc(x.fotos[0])}" alt="">` : `<div class="wbild">${ico(x.bereich === 'waffe' ? 'zub' : 'ausr')}</div>`}<span>${esc(x.bereich === 'waffe' ? x.name : eName(x))}${x.bereich === 'waffe' ? `<small>${!x.anzahl ? 'Menge eintragen' : frei(x) + ' frei' + (montN(x) ? ' · an ' + esc(montText(x)) : '')}</small>` : ''}</span><b>${x.bereich === 'waffe' ? x.anzahl + '×' + (eStueck(x) ? '<br><small>' + (x.anzahl ? euro(ePreis(x)) : 'je ' + euro(eStueck(x))) + '</small>' : '') : ePreis(x) ? euro(ePreis(x)) : ''}</b></button>`;
+const komplett = x => ePreis(x) + montWert(x);
+const ausrZeile = x => `<button class="item w" data-act="e-zeig" data-id="${esc(x.id)}">${x.fotos[0] ? `<img class="wbild" src="${esc(x.fotos[0])}" alt="">` : `<div class="wbild">${ico(x.bereich === 'waffe' ? 'zub' : 'ausr')}</div>`}<span>${esc(x.bereich !== 'koerper' ? x.name : eName(x))}${x.bereich !== 'koerper' ? `<small>${!x.anzahl ? 'Menge eintragen' : frei(x) + ' frei' + (montN(x) ? ' · an ' + esc(montText(x)) : '')}</small>` : traegtZub(x) ? `<small>${summe(ausr('kzub').map(y => mont(y)[x.id] || 0))}× Zubehör montiert</small>` : ''}</span><b>${x.bereich !== 'koerper' ? x.anzahl + '×' + (eStueck(x) ? '<br><small>' + (x.anzahl ? euro(ePreis(x)) : 'je ' + euro(eStueck(x))) + '</small>' : '') : komplett(x) ? euro(komplett(x)) : ''}</b></button>`;
 function ausrView() {
   if (airTab === 'ausrueber') return ueberView();
   if (airTab === 'ausrschieb') return schiebView();
   if (airTab === 'ausrform') {
     const e = tresor.entwurf;
-    return `<h1>${eId ? 'Bearbeiten' : e.bereich === 'koerper' ? 'Neue Ausrüstung' : 'Neues Zubehör'}</h1><form data-form="e-teil">
+    return `<h1>${eId ? 'Bearbeiten' : e.bereich === 'koerper' ? 'Neues Hauptteil' : 'Neues Zubehör'}</h1><form data-form="e-teil">
       <input name="name" placeholder="Name / Modell" value="${esc(e.name)}" required maxlength="80">
       <select name="typ" aria-label="Kategorie">${kats(e.bereich).map(n => `<option ${n === e.typ ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <label>Menge<input name="anzahl" type="number" inputmode="numeric" min="0" max="999" value="${e.anzahl}" required></label>
@@ -916,17 +924,17 @@ function ausrView() {
   }
   const x = airTab === 'ausrdetail' && ausr().find(x => x.id === eId), feld = (n, v) => v ? `<div class="feld"><small>${n}</small>${v}</div>` : '';
   if (x) {
-    const von = waffen().find(w => w.id === eVon);
-    return `${von ? pfad('e-vonwaffe', esc(von.name)) : pfad('e-liste', x.bereich === 'waffe' ? 'Zubehör' : 'Ausrüstung')}<h1>${esc(x.name)}</h1>
+    const von = eVon && basis(eVon), haupt = x.bereich === 'koerper';
+    return `${von ? pfad('e-vonwaffe', esc(von.name)) : pfad('e-liste', BTITEL[x.bereich])}<h1>${esc(x.name)}</h1>
       <div class="fotos">${x.fotos.map((f, i) => `<img src="${esc(f)}" data-voll="${i}" alt="Foto ${i + 1}">`).join('')}</div>
-      <div class="row"><div class="grow">Menge${x.bereich === 'waffe' ? `<small>${frei(x)} frei</small>` : ''}</div>${stepper(x.anzahl, 'e-mminus', 'e-mplus', x.id, x.anzahl > montN(x), x.anzahl < 999)}</div><label class="sort">Kategorie<select id="ekat">${katAlle(x.bereich, x.typ)}</select></label>${x.bereich === 'waffe' ? feld('Montiert an', esc(montText(x)) || 'Gerade nirgends') : ''}${feld('Gekauft am', x.datum && esc(datum(x.datum)))}${feld('Preis pro Stück', eStueck(x) ? euro(eStueck(x)) : '')}${feld('Preis insgesamt', ePreis(x) && x.anzahl > 1 ? euro(ePreis(x)) : '')}${feld('Notiz', esc(x.text))}
-      <button class="btn" data-act="e-pack">Auf die Packliste</button><button class="btn alt" data-act="e-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="e-weg">Löschen</button>`;
+      ${haupt && komplett(x) ? `<div class="held"><p>Komplett mit Zubehör</p><div class="sum">${euro(komplett(x))}</div><p class="nach">${esc(x.name)} allein: <b>${euro(ePreis(x))}</b></p></div>` : ''}<div class="row"><div class="grow">Menge${!haupt ? `<small>${frei(x)} frei</small>` : ''}</div>${stepper(x.anzahl, 'e-mminus', 'e-mplus', x.id, x.anzahl > montN(x), x.anzahl < 999)}</div><label class="sort">Kategorie<select id="ekat">${katAlle(x.bereich, x.typ)}</select></label>${!haupt ? feld('Montiert an', esc(montText(x)) || 'Gerade nirgends') : ''}${feld('Gekauft am', x.datum && esc(datum(x.datum)))}${feld('Preis pro Stück', eStueck(x) ? euro(eStueck(x)) : '')}${feld('Preis insgesamt', ePreis(x) && x.anzahl > 1 ? euro(ePreis(x)) : '')}${feld('Notiz', esc(x.text))}
+      ${haupt ? montListe(x, false) + '<button class="btn" data-act="e-basis">+ Zubehör</button>' : ''}<button class="btn ${haupt ? 'alt' : ''}" data-act="e-pack">Auf die Packliste</button><button class="btn alt" data-act="e-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="e-weg">Löschen</button>`;
   }
   const l = ausr(eBereich).sort(SORT.name[1]);
-  return `${pfad('w-start', 'Airsoft')}<h1>${eBereich === 'waffe' ? 'Zubehör' : 'Ausrüstung'}</h1>
-    ${eBereich === 'waffe' && !db.uebernommen && umbautenAlle().length ? `<div class="hinweis"><b>Technische Änderungen übernehmen</b><p>Bei deinen Waffen ${umbautenAlle().length === 1 ? 'steht 1 Eintrag, der' : 'stehen ' + umbautenAlle().length + ' Einträge, die'} ins Zubehör ${umbautenAlle().length === 1 ? 'kann' : 'können'}.</p><button class="btn" data-act="e-ueber">Auswählen und übernehmen</button></div>` : ''}<button class="btn" data-act="e-neu">+ ${eBereich === 'koerper' ? 'Neue Ausrüstung' : 'Neues Zubehör'}</button>
-    ${kats(eBereich).map(n => [n, l.filter(x => x.typ === n)]).filter(g => g[1].length).map(([n, g]) => `<h2>${esc(n)}</h2>` + g.map(ausrZeile).join('')).join('') || `<p class="nach">${eBereich === 'koerper' ? 'Hier kommen Helm, Plattenträger, Brille und Kleidung rein.' : 'Hier kommen Magazine, Visiere, Akkus und anderes Zubehör rein.'}</p>`}
-    ${l.length ? `<h2>Gesamt: ${euro(summe(l.map(ePreis)))}</h2><button class="btn alt" data-act="e-packalle">Alles auf die Packliste</button><button class="btn alt" data-act="e-schieb">In andere Kategorie verschieben</button>` : ''}${eBereich === 'waffe' && db.uebernommen && umbautenAlle().length ? '<button class="btn alt" data-act="e-ueber">Technische Änderungen übernehmen</button>' : ''}`;
+  return `${pfad('w-start', 'Airsoft')}<h1>${BTITEL[eBereich]}</h1>${eBereich === 'waffe' ? '' : `<div class="tabs"><button data-act="e-koerper" class="${eBereich === 'koerper' ? 'on' : ''}">Hauptteile</button><button data-act="e-kzub" class="${eBereich === 'kzub' ? 'on' : ''}">Zubehör</button></div>`}
+    ${eBereich === 'waffe' && !db.uebernommen && umbautenAlle().length ? `<div class="hinweis"><b>Technische Änderungen übernehmen</b><p>Bei deinen Waffen ${umbautenAlle().length === 1 ? 'steht 1 Eintrag, der' : 'stehen ' + umbautenAlle().length + ' Einträge, die'} ins Zubehör ${umbautenAlle().length === 1 ? 'kann' : 'können'}.</p><button class="btn" data-act="e-ueber">Auswählen und übernehmen</button></div>` : ''}<button class="btn" data-act="e-neu">+ ${eBereich === 'koerper' ? 'Neues Hauptteil' : 'Neues Zubehör'}</button>
+    ${kats(eBereich).map(n => [n, l.filter(x => x.typ === n)]).filter(g => g[1].length).map(([n, g]) => `<h2>${esc(n)}</h2>` + g.map(ausrZeile).join('')).join('') || `<p class="nach">${{ koerper: 'Hier kommen Plattenträger, Helm, Battlebelt und Kleidung rein. Zubehör montierst du dann daran.', kzub: 'Hier kommen Magazintaschen, Holster, Lampen und Patches rein. Schon eingetragene Teile holst du bei den Hauptteilen über „In andere Kategorie verschieben“ hierher.', waffe: 'Hier kommen Magazine, Visiere, Akkus und anderes Zubehör rein.' }[eBereich]}</p>`}
+    ${l.length ? `<h2>Gesamt${eBereich === 'koerper' && l.some(traegtZub) ? ' mit Zubehör' : ''}: ${euro(summe(l.map(eBereich === 'koerper' ? komplett : ePreis)))}</h2><button class="btn alt" data-act="e-packalle">Alles auf die Packliste</button><button class="btn alt" data-act="e-schieb">In andere Kategorie verschieben</button>` : ''}${eBereich === 'waffe' && db.uebernommen && umbautenAlle().length ? '<button class="btn alt" data-act="e-ueber">Technische Änderungen übernehmen</button>' : ''}`;
 }
 function aufPackliste(l) {
   const neu = l.map(eName).filter(n => !db.airsoft.some(p => p.text === n));
@@ -936,29 +944,30 @@ function aufPackliste(l) {
 }
 async function ausrKlick(b) {
   const a = b.dataset.act, x = ausr().find(x => x.id === eId);
-  if (a === 'e-pack') return aufPackliste([x]);
+  if (a === 'e-pack') return aufPackliste([x, ...ausr('kzub').filter(y => mont(y)[x.id]).map(y => ({ name: y.name, anzahl: mont(y)[x.id] }))]);
   if (a === 'e-packalle') return aufPackliste(ausr(eBereich).filter(x => x.anzahl).sort(SORT.name[1]));
-  if (a === 'e-liste') { airTab = 'ausr'; eId = null; eVon = null; }
-  if (a === 'e-koerper' || a === 'e-waffe') { eBereich = a.slice(2); airTab = 'ausr'; eId = null; eVon = null; }
-  if (a === 'e-umbau' || a === 'e-intern') { umbauIntern = a === 'e-intern'; airTab = 'umbau'; }
-  if (a === 'e-fertig') airTab = 'detail';
-  if (a === 'e-minus' || a === 'e-plus') return montieren(ausr().find(y => y.id === b.dataset.id), { [wId]: a === 'e-plus' ? 1 : -1 });
+  if (a === 'e-liste') { if (x) eBereich = x.bereich; airTab = 'ausr'; eId = null; eVon = null; }
+  if (a === 'e-koerper' || a === 'e-waffe' || a === 'e-kzub') { eBereich = a.slice(2); airTab = 'ausr'; eId = null; eVon = null; }
+  if (a === 'e-umbau' || a === 'e-intern') { umbauIntern = a === 'e-intern'; umbauBereich = 'waffe'; basisId = wId; airTab = 'umbau'; }
+  if (a === 'e-basis') { umbauIntern = false; umbauBereich = 'kzub'; basisId = eId; airTab = 'umbau'; }
+  if (a === 'e-fertig') { if (umbauBereich === 'waffe') airTab = 'detail'; else { eId = basisId; eVon = null; eBereich = 'koerper'; airTab = 'ausrdetail'; } }
+  if (a === 'e-minus' || a === 'e-plus') return montieren(ausr().find(y => y.id === b.dataset.id), { [basisId]: a === 'e-plus' ? 1 : -1 });
   if (a === 'e-mminus' || a === 'e-mplus') {
     if (montLaeuft) return;
     montLaeuft = true;
     try { await waffeSpeichern({ ...x, stueck: eStueck(x), anzahl: x.anzahl + (a === 'e-mplus' ? 1 : -1) }); } catch (e) { alert('Speichern hat nicht geklappt.'); }
     montLaeuft = false; return render();
   }
-  if (a === 'e-zeig') { eVon = airTab === 'detail' ? wId : null; eId = b.dataset.id; airTab = 'ausrdetail'; }
-  if (a === 'e-vonwaffe') { airTab = 'detail'; eId = null; eVon = null; }
+  if (a === 'e-zeig') { eVon = airTab === 'detail' ? wId : airTab === 'ausrdetail' ? eId : null; eId = b.dataset.id; airTab = 'ausrdetail'; }
+  if (a === 'e-vonwaffe') { const w = waffen().some(w => w.id === eVon); airTab = w ? 'detail' : 'ausrdetail'; eId = w ? null : eVon; eVon = null; }
   if (a === 'e-neu') { eId = null; tresor.entwurf = { bereich: eBereich, name: '', typ: ETYPEN[eBereich][0], anzahl: 1, montiert: {}, datum: '', stueck: 0, text: '', fotos: [] }; airTab = 'ausrform'; }
   if (a === 'e-ueber') airTab = 'ausrueber';
   if (a === 'e-schieb') airTab = 'ausrschieb';
-  if (a === 'e-neufuer') { eId = null; tresor.entwurf = { fuer: wId, bereich: 'waffe', name: '', typ: umbauIntern ? 'Internals' : ETYPEN.waffe[0], anzahl: 1, montiert: {}, datum: '', stueck: 0, text: '', fotos: [] }; airTab = 'ausrform'; }
+  if (a === 'e-neufuer') { eId = null; tresor.entwurf = { fuer: basisId, bereich: umbauBereich, name: '', typ: umbauIntern ? 'Internals' : { Helm: 'Licht & Kamera', Battlebelt: 'Holster' }[basis(basisId).typ] || ETYPEN[umbauBereich][0], anzahl: 1, montiert: {}, datum: '', stueck: 0, text: '', fotos: [] }; airTab = 'ausrform'; }
   if (a === 'e-bearbeiten') { tresor.entwurf = { ...x, montiert: mont(x), fotos: [...x.fotos] }; airTab = 'ausrform'; }
   if (a === 'e-abbruch') { airTab = tresor.entwurf.fuer ? 'umbau' : eId ? 'ausrdetail' : 'ausr'; tresor.entwurf = null; }
   if (a === 'e-weg') {
-    if (!confirm('Eintrag mit Fotos endgültig löschen?')) return;
+    if (!confirm('Eintrag mit Fotos endgültig löschen?' + (traegtZub(x) ? ' Montiertes Zubehör wird wieder frei.' : ''))) return;
     try { await store('readwrite', s => s.delete(x.id)); } catch (e) { return alert('Löschen hat nicht geklappt.'); }
     save(); tresor.liste = tresor.liste.filter(y => y.id !== x.id); airTab = 'ausr'; eId = null; eVon = null;
   }
@@ -1060,7 +1069,7 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'eziel') { $('#eneu').hidden = e.target.value !== 'neu'; return; }
   if (e.target.id === 'ekat') {
     const x = ausr().find(x => x.id === eId), ziel = e.target.value;
-    if (ziel.startsWith('koerper|') && montN(x) && !confirm('Das Teil ist montiert. Beim Verschieben zur Ausrüstung wird es abgebaut. Weiter?')) return render();
+    if (!verschiebOk([x], ziel)) return render();
     try { await waffeSpeichern(verschoben(x, ziel)); eBereich = ziel.slice(0, ziel.indexOf('|')); } catch (err) { alert('Verschieben hat nicht geklappt.'); }
     return render();
   }
