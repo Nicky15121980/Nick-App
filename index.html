@@ -101,7 +101,7 @@ details.haupt:not([open]){background:var(--accent);border-color:var(--accent);co
 #voll{position:fixed;inset:0;background:#000;z-index:9;display:flex;align-items:center}#voll img{width:100%;max-height:100%;object-fit:contain}
 [hidden]{display:none!important}
 .stepper{display:flex;align-items:center;gap:4px;flex:none;margin-right:-8px}.stepper b{min-width:28px;text-align:center}.stepper button{width:44px;height:44px;padding:0 0 2px;border-radius:12px;border:1px solid var(--line);background:var(--feld);color:var(--text);font-size:22px;line-height:1}.stepper button:disabled{opacity:.35}
-.row+.feld{margin-top:12px}.item b{text-align:right}.item b small{color:var(--muted);font-weight:400}
+.row+.feld{margin-top:12px}form .row label{color:var(--text);font-size:17px}.item b{text-align:right}.item b small{color:var(--muted);font-weight:400}
 a.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
 body.tarn::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(color-mix(in srgb,var(--bg) 50%,transparent),color-mix(in srgb,var(--bg) 50%,transparent)),url(data:image/png;base64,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) 0 0/440px}
 body.tarn main>p,body.tarn main>.sort,body.tarn main>form>label,body.tarn .wahl>p{color:var(--text)}
@@ -116,7 +116,7 @@ body.verdeckt main{visibility:hidden}body.verdeckt #voll{display:none}
 <nav id="nav"></nav>
 <script>
 const KEY = 'nick-app';
-const leer = () => ({ airsoft: [], finanzen: [], verliehen: [], wSort: 'name', gehalt: [], fix: [], konten: [], geaendert: true, backup: null });
+const leer = () => ({ airsoft: [], finanzen: [], verliehen: [], wSort: 'name', eKat: { koerper: [], waffe: [] }, uebernommen: false, gehalt: [], fix: [], konten: [], geaendert: true, backup: null });
 let db = leer();
 // Bis zur App-Sperre lagen Airsoft und Finanzen offen im localStorage; oeffnen() übernimmt sie verschlüsselt.
 const altLesen = () => { try { return { ...leer(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return null; } };
@@ -703,9 +703,9 @@ function airsoftView() {
     ${x.text ? `<div class="feld"><small>Beschreibung</small>${esc(x.text)}</div>` : ''}
     <h2>Technische Änderungen${x.umbauten.length ? ' · ' + euro(umbauSumme(x)) : ''}</h2>
     ${[...x.umbauten].sort((a, b) => b.datum.localeCompare(a.datum)).map(u => `<div class="row"><div class="grow">${esc(u.text)}<small>${esc(datum(u.datum))}</small></div><b>${euro(u.cent)}</b><button class="del" data-act="w-uweg" data-id="${esc(u.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch keine Änderungen.</p>'}
-    <details class="haupt"><summary>+ Änderung eintragen</summary><form data-form="w-umbau"><input name="text" placeholder="Was? z. B. Tuning-Feder" required maxlength="120"><input name="betrag" inputmode="decimal" placeholder="Preis (optional)"><input name="datum" aria-label="Datum" type="date" value="${heute()}" required><button class="btn">Änderung hinzufügen</button></form></details>
+    <details class="haupt"><summary>+ Technische Änderung</summary><form data-form="w-umbau"><input name="text" placeholder="Was? z. B. Tuning-Feder" required maxlength="120"><input name="betrag" inputmode="decimal" placeholder="Preis (optional)"><input name="datum" aria-label="Datum" type="date" value="${heute()}" required><button class="btn">Änderung hinzufügen</button></form></details>
     <h2>Montiertes Zubehör</h2>${ausr('waffe').filter(y => mont(y)[x.id]).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(y => `<button class="item" data-act="e-zeig" data-id="${esc(y.id)}"><span>${esc(y.name)}<small>${esc(y.typ)}</small></span><b>${mont(y)[x.id]}×</b></button>`).join('') || '<p>Gerade ist nichts montiert.</p>'}
-    <button class="btn" data-act="e-umbau">Umbauen</button>
+    <button class="btn" data-act="e-umbau">+ Zubehör</button>
     <button class="btn alt" data-act="w-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="w-weg">Löschen</button>`;
   const l = waffen().sort((SORT[db.wSort] || SORT.name)[1]);
   return `${pfad('w-start', 'Airsoft')}<h1>Waffen</h1><button class="btn" data-act="w-neu">+ Neue Waffe</button>
@@ -764,9 +764,71 @@ const ETYPEN = {
   koerper: ['Helm', 'Schutzbrille & Maske', 'Plattenträger & Weste', 'Gürtel & Holster', 'Rucksack & Taschen', 'Kleidung', 'Handschuhe', 'Schuhe', 'Funk & Gehörschutz', 'Sonstiges'],
   waffe: ['Magazine', 'Visier & Optik', 'Akku & Ladegerät', 'Griff & Anbauteile', 'Lampe', 'Schalldämpfer', 'Riemen', 'Koffer & Tasche', 'Sonstiges']
 };
+const UNSORTIERT = 'Noch nicht sortiert';
+const kats = b => [...new Set([...(ausr(b).some(x => x.typ === UNSORTIERT) ? [UNSORTIERT] : []), ...ETYPEN[b].slice(0, -1), ...db.eKat[b], ...ausr(b).map(x => x.typ), 'Sonstiges'])];
+const katAlle = (b, typ) => [['waffe', 'Zubehör'], ['koerper', 'Ausrüstung']].map(([k, n]) => `<optgroup label="${n}">${kats(k).map(c => `<option value="${k}|${esc(c)}" ${k === b && c === typ ? 'selected' : ''}>${esc(c)}</option>`).join('')}</optgroup>`).join('');
+const umbautenAlle = () => waffen().sort(SORT.name[1]).flatMap(w => w.umbauten.map(u => ({ w, u })));
+async function vieleSpeichern(l) {
+  const roh = [];
+  for (const { id: i, ...rest } of l) roh.push({ id: i, ...await zu(tresor.key, rest) });
+  await store('readwrite', s => { roh.forEach(x => s.put(x)); });
+  const neu = new Set(l.map(x => x.id));
+  if (tresor.key) tresor.liste = [...tresor.liste.filter(y => !neu.has(y.id)), ...l];
+  save();
+}
+const verschoben = (x, ziel) => { const [bereich, typ] = [ziel.slice(0, ziel.indexOf('|')), ziel.slice(ziel.indexOf('|') + 1)]; return { ...x, stueck: eStueck(x), bereich, typ, waffen: [], montiert: bereich === 'waffe' ? mont(x) : {} }; };
+function ueberView() {
+  const l = umbautenAlle();
+  return `${pfad('e-waffe', 'Zubehör')}<h1>Ins Zubehör übernehmen</h1><p>Name, Preis und Kaufdatum kommen mit, die Menge steht erst auf 0. Bei der Waffe verschwindet der Eintrag. Nimm den Haken weg, wenn etwas fest eingebaut ist.</p>
+    <form data-form="e-ueber"><div class="wahl">${l.map(({ w, u }) => `<div class="row"><label><input type="checkbox" name="u" value="${esc(u.id)}" checked><div class="grow">${esc(u.text)}<small>${esc(w.name)} · ${esc(datum(u.datum))}</small></div></label><b>${euro(u.cent)}</b></div>`).join('')}</div><button class="btn">Übernehmen</button></form>`;
+}
+function schiebView() {
+  const l = ausr(eBereich).sort(SORT.name[1]);
+  return `${pfad('e-liste', eBereich === 'waffe' ? 'Zubehör' : 'Ausrüstung')}<h1>Verschieben</h1><form data-form="e-schieb">
+    <label>In diese Kategorie<select name="ziel" id="eziel">${katAlle(eBereich, kats(eBereich).find(k => k !== UNSORTIERT))}<option value="neu">Neue Kategorie …</option></select></label>
+    <label id="eneu" hidden>Name der neuen Kategorie<input name="neu" maxlength="40"></label>
+    <div class="wahl"><p>Diese Artikel</p>${kats(eBereich).flatMap(k => l.filter(x => x.typ === k)).map(x => `<div class="row"><label><input type="checkbox" name="teil" value="${esc(x.id)}"><div class="grow">${esc(x.name)}<small>${esc(x.typ)}</small></div></label></div>`).join('')}</div>
+    <button class="btn">Verschieben</button></form>`;
+}
+async function uebernehmen(form) {
+  const wahl = new Set(new FormData(form).getAll('u')), l = umbautenAlle().filter(x => wahl.has(x.u.id)), teile = new Map();
+  if (!l.length) return alert('Hak mindestens einen Eintrag an.');
+  // Gleicher Name und Preis an mehreren Waffen wird ein Artikel; woher er kommt, steht in der Notiz.
+  l.forEach(({ w, u }) => {
+    const k = u.text.trim().toLowerCase() + '|' + u.cent, her = 'Übernommen von ' + w.name + ', ' + datum(u.datum);
+    const x = teile.get(k);
+    if (x) { x.text += '\n' + her; if (u.datum < x.datum) x.datum = u.datum; }
+    else teile.set(k, { id: id(), art: 'ausr', bereich: 'waffe', name: u.text.trim(), typ: UNSORTIERT, anzahl: 0, stueck: u.cent, waffen: [], montiert: {}, datum: u.datum, text: her, fotos: [] });
+  });
+  await vieleSpeichern([...teile.values(), ...[...new Set(l.map(x => x.w))].map(w => ({ ...w, umbauten: w.umbauten.filter(u => !wahl.has(u.id)) }))]);
+  db.uebernommen = true; save(); eBereich = 'waffe'; airTab = 'ausr';
+  alert(teile.size + ' Artikel übernommen. Trag jetzt noch die Mengen ein.');
+}
+async function verschieben(form, f) {
+  const wahl = new Set(new FormData(form).getAll('teil')), l = ausr(eBereich).filter(x => wahl.has(x.id));
+  if (!l.length) return alert('Hak mindestens einen Artikel an.');
+  let ziel = f.ziel;
+  if (ziel === 'neu') {
+    const n = f.neu.trim(); if (!n) return alert('Gib der neuen Kategorie einen Namen.');
+    const da = kats(eBereich).find(k => k.toLowerCase() === n.toLowerCase());
+    if (!da) db.eKat[eBereich].push(n);
+    ziel = eBereich + '|' + (da || n);
+  }
+  if (ziel.startsWith('koerper|') && l.some(montN) && !confirm('Davon ist etwas montiert. Beim Verschieben zur Ausrüstung wird es abgebaut. Weiter?')) return;
+  await vieleSpeichern(l.map(x => verschoben(x, ziel)));
+  eBereich = ziel.slice(0, ziel.indexOf('|')); airTab = 'ausr';
+}
+async function sammelSubmit(form, f) {
+  const knopf = form.querySelector('.btn');
+  if (knopf.disabled) return;
+  knopf.disabled = true;
+  try { await (form.dataset.form === 'e-ueber' ? uebernehmen(form) : verschieben(form, f)); if (airTab === 'ausr') { render(); scrollTo(0, 0); } }
+  catch (e) { alert('Das hat nicht geklappt. Es wurde nichts geändert.'); }
+  finally { knopf.disabled = false; }
+}
 const ausr = b => tresor.liste.filter(x => x.art === 'ausr' && (!b || x.bereich === b));
 // stueck: Preis pro Stück. Ältere Einträge haben nur cent (Gesamtpreis), der wird durch die Menge geteilt.
-const eStueck = x => x.stueck === undefined ? Math.round((x.cent || 0) / x.anzahl) : x.stueck;
+const eStueck = x => x.stueck === undefined ? Math.round((x.cent || 0) / (x.anzahl || 1)) : x.stueck;
 const ePreis = x => x.stueck === undefined ? x.cent || 0 : x.stueck * x.anzahl;
 const eName = x => x.name + (x.anzahl > 1 ? ' (' + x.anzahl + '×)' : '');
 // montiert: { WaffenId: Stück }. Einträge der Vorversion hatten nur waffen: [Ids]; gelöschte Waffen geben ihr Zubehör frei.
@@ -785,10 +847,10 @@ function umbauView() {
   const w = waffen().find(w => w.id === wId), l = ausr('waffe').sort(SORT.name[1]);
   const zeile = x => {
     const n = mont(x)[w.id] || 0, f = frei(x), wo = Object.keys(mont(x)).filter(i => i !== w.id).map(wName).join(', ');
-    return `<div class="row"><label><input type="checkbox" data-mont="${esc(x.id)}" ${n ? 'checked' : ''}><div class="grow">${esc(x.name)}<small>${f ? f + ' von ' + x.anzahl + ' frei' : n && !wo ? 'Alle hier montiert' : 'Nichts frei'}${wo ? ' · an ' + esc(wo) : ''}</small></div></label>${n && x.anzahl > 1 ? stepper(n, 'e-minus', 'e-plus', x.id, true, f > 0) : ''}</div>`;
+    return `<div class="row"><label><input type="checkbox" data-mont="${esc(x.id)}" ${n ? 'checked' : ''}><div class="grow">${esc(x.name)}<small>${!x.anzahl ? 'Menge ist 0' : f ? f + ' von ' + x.anzahl + ' frei' : n && !wo ? 'Alle hier montiert' : 'Nichts frei'}${wo ? ' · an ' + esc(wo) : ''}</small></div></label>${n && x.anzahl > 1 ? stepper(n, 'e-minus', 'e-plus', x.id, true, f > 0) : ''}</div>`;
   };
-  return `${pfad('e-fertig', esc(w.name))}<h1>Umbauen</h1><p>Hak an, was gerade montiert ist. Gespeichert wird sofort.</p>
-    ${ETYPEN.waffe.map(n => [n, l.filter(x => x.typ === n)]).filter(g => g[1].length).map(([n, g]) => `<h2>${esc(n)}</h2>` + g.map(zeile).join('')).join('') || '<p>Du hast noch kein Zubehör angelegt.</p><button class="btn" data-act="e-waffe">Zum Zubehör</button>'}
+  return `${pfad('e-fertig', esc(w.name))}<h1>Zubehör montieren</h1><p>Hak an, was gerade montiert ist. Gespeichert wird sofort.</p><button class="btn alt" data-act="e-neufuer">+ Neues Zubehör anlegen</button>
+    ${kats('waffe').map(n => [n, l.filter(x => x.typ === n)]).filter(g => g[1].length).map(([n, g]) => `<h2>${esc(n)}</h2>` + g.map(zeile).join('')).join('') || '<p class="nach">Du hast noch kein Zubehör angelegt.</p>'}
     ${l.length ? '<button class="btn" data-act="e-fertig">Fertig</button>' : ''}`;
 }
 let montLaeuft = false;
@@ -805,17 +867,20 @@ function umbauHaken(feld) {
   if (!feld.checked) return montieren(x, { [wId]: -m[wId] });
   if (frei(x) > 0) return montieren(x, { [wId]: 1 });
   const von = Object.keys(m).find(i => i !== wId);
+  if (!von) return confirm('Von „' + x.name + '“ ist die Menge 0. Auf 1 setzen und montieren?') ? montieren({ ...x, stueck: eStueck(x), anzahl: 1 }, { [wId]: 1 }) : render();
   if (!confirm(x.name + ' ist gerade an „' + wName(von) + '“ montiert. Hierher umbauen?')) return render();
   return montieren(x, { [von]: -1, [wId]: 1 });
 }
-const ausrZeile = x => `<button class="item w" data-act="e-zeig" data-id="${esc(x.id)}">${x.fotos[0] ? `<img class="wbild" src="${esc(x.fotos[0])}" alt="">` : `<div class="wbild">${ico(x.bereich === 'waffe' ? 'zub' : 'ausr')}</div>`}<span>${esc(x.bereich === 'waffe' ? x.name : eName(x))}${x.bereich === 'waffe' ? `<small>${frei(x)} frei${montN(x) ? ' · an ' + esc(montText(x)) : ''}</small>` : ''}</span><b>${x.bereich === 'waffe' ? x.anzahl + '×' + (ePreis(x) ? '<br><small>' + euro(ePreis(x)) + '</small>' : '') : ePreis(x) ? euro(ePreis(x)) : ''}</b></button>`;
+const ausrZeile = x => `<button class="item w" data-act="e-zeig" data-id="${esc(x.id)}">${x.fotos[0] ? `<img class="wbild" src="${esc(x.fotos[0])}" alt="">` : `<div class="wbild">${ico(x.bereich === 'waffe' ? 'zub' : 'ausr')}</div>`}<span>${esc(x.bereich === 'waffe' ? x.name : eName(x))}${x.bereich === 'waffe' ? `<small>${!x.anzahl ? 'Menge eintragen' : frei(x) + ' frei' + (montN(x) ? ' · an ' + esc(montText(x)) : '')}</small>` : ''}</span><b>${x.bereich === 'waffe' ? x.anzahl + '×' + (eStueck(x) ? '<br><small>' + (x.anzahl ? euro(ePreis(x)) : 'je ' + euro(eStueck(x))) + '</small>' : '') : ePreis(x) ? euro(ePreis(x)) : ''}</b></button>`;
 function ausrView() {
+  if (airTab === 'ausrueber') return ueberView();
+  if (airTab === 'ausrschieb') return schiebView();
   if (airTab === 'ausrform') {
     const e = tresor.entwurf;
     return `<h1>${eId ? 'Bearbeiten' : e.bereich === 'koerper' ? 'Neue Ausrüstung' : 'Neues Zubehör'}</h1><form data-form="e-teil">
       <input name="name" placeholder="Name / Modell" value="${esc(e.name)}" required maxlength="80">
-      <select name="typ" aria-label="Art">${ETYPEN[e.bereich].map(n => `<option ${n === e.typ ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
-      <label>Menge<input name="anzahl" type="number" inputmode="numeric" min="1" max="999" value="${e.anzahl}" required></label>
+      <select name="typ" aria-label="Kategorie">${kats(e.bereich).map(n => `<option ${n === e.typ ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <label>Menge<input name="anzahl" type="number" inputmode="numeric" min="0" max="999" value="${e.anzahl}" required></label>
       <label>Kaufdatum (optional)<input name="datum" type="date" value="${esc(e.datum)}"></label>
       <label>Preis pro Stück (optional)<input name="betrag" inputmode="decimal" placeholder="z. B. 89,90" value="${betragFeld(eStueck(e))}"></label>
       <textarea name="text" placeholder="Notiz, z. B. Größe, Farbe, Hersteller" maxlength="2000">${esc(e.text)}</textarea>
@@ -828,14 +893,14 @@ function ausrView() {
     const von = waffen().find(w => w.id === eVon);
     return `${von ? pfad('e-vonwaffe', esc(von.name)) : pfad('e-liste', x.bereich === 'waffe' ? 'Zubehör' : 'Ausrüstung')}<h1>${esc(x.name)}</h1>
       <div class="fotos">${x.fotos.map((f, i) => `<img src="${esc(f)}" data-voll="${i}" alt="Foto ${i + 1}">`).join('')}</div>
-      <div class="row"><div class="grow">Menge${x.bereich === 'waffe' ? `<small>${frei(x)} frei</small>` : ''}</div>${stepper(x.anzahl, 'e-mminus', 'e-mplus', x.id, x.anzahl > Math.max(1, montN(x)), x.anzahl < 999)}</div>${feld('Art', esc(x.typ))}${x.bereich === 'waffe' ? feld('Montiert an', esc(montText(x)) || 'Gerade nirgends') : ''}${feld('Gekauft am', x.datum && esc(datum(x.datum)))}${feld('Preis pro Stück', eStueck(x) ? euro(eStueck(x)) : '')}${feld('Preis insgesamt', ePreis(x) && x.anzahl > 1 ? euro(ePreis(x)) : '')}${feld('Notiz', esc(x.text))}
+      <div class="row"><div class="grow">Menge${x.bereich === 'waffe' ? `<small>${frei(x)} frei</small>` : ''}</div>${stepper(x.anzahl, 'e-mminus', 'e-mplus', x.id, x.anzahl > montN(x), x.anzahl < 999)}</div><label class="sort">Kategorie<select id="ekat">${katAlle(x.bereich, x.typ)}</select></label>${x.bereich === 'waffe' ? feld('Montiert an', esc(montText(x)) || 'Gerade nirgends') : ''}${feld('Gekauft am', x.datum && esc(datum(x.datum)))}${feld('Preis pro Stück', eStueck(x) ? euro(eStueck(x)) : '')}${feld('Preis insgesamt', ePreis(x) && x.anzahl > 1 ? euro(ePreis(x)) : '')}${feld('Notiz', esc(x.text))}
       <button class="btn" data-act="e-pack">Auf die Packliste</button><button class="btn alt" data-act="e-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="e-weg">Löschen</button>`;
   }
   const l = ausr(eBereich).sort(SORT.name[1]);
   return `${pfad('w-start', 'Airsoft')}<h1>${eBereich === 'waffe' ? 'Zubehör' : 'Ausrüstung'}</h1>
-    <button class="btn" data-act="e-neu">+ ${eBereich === 'koerper' ? 'Neue Ausrüstung' : 'Neues Zubehör'}</button>
-    ${ETYPEN[eBereich].map(n => [n, l.filter(x => x.typ === n)]).filter(g => g[1].length).map(([n, g]) => `<h2>${esc(n)}</h2>` + g.map(ausrZeile).join('')).join('') || `<p class="nach">${eBereich === 'koerper' ? 'Hier kommen Helm, Plattenträger, Brille und Kleidung rein.' : 'Hier kommen Magazine, Visiere, Akkus und anderes Zubehör rein.'}</p>`}
-    ${l.length ? `<h2>Gesamt: ${euro(summe(l.map(ePreis)))}</h2><button class="btn alt" data-act="e-packalle">Alles auf die Packliste</button>` : ''}`;
+    ${eBereich === 'waffe' && !db.uebernommen && umbautenAlle().length ? `<div class="hinweis"><b>Technische Änderungen übernehmen</b><p>Bei deinen Waffen ${umbautenAlle().length === 1 ? 'steht 1 Eintrag, der' : 'stehen ' + umbautenAlle().length + ' Einträge, die'} ins Zubehör ${umbautenAlle().length === 1 ? 'kann' : 'können'}.</p><button class="btn" data-act="e-ueber">Auswählen und übernehmen</button></div>` : ''}<button class="btn" data-act="e-neu">+ ${eBereich === 'koerper' ? 'Neue Ausrüstung' : 'Neues Zubehör'}</button>
+    ${kats(eBereich).map(n => [n, l.filter(x => x.typ === n)]).filter(g => g[1].length).map(([n, g]) => `<h2>${esc(n)}</h2>` + g.map(ausrZeile).join('')).join('') || `<p class="nach">${eBereich === 'koerper' ? 'Hier kommen Helm, Plattenträger, Brille und Kleidung rein.' : 'Hier kommen Magazine, Visiere, Akkus und anderes Zubehör rein.'}</p>`}
+    ${l.length ? `<h2>Gesamt: ${euro(summe(l.map(ePreis)))}</h2><button class="btn alt" data-act="e-packalle">Alles auf die Packliste</button><button class="btn alt" data-act="e-schieb">In andere Kategorie verschieben</button>` : ''}${eBereich === 'waffe' && db.uebernommen && umbautenAlle().length ? '<button class="btn alt" data-act="e-ueber">Technische Änderungen übernehmen</button>' : ''}`;
 }
 function aufPackliste(l) {
   const neu = l.map(eName).filter(n => !db.airsoft.some(p => p.text === n));
@@ -846,7 +911,7 @@ function aufPackliste(l) {
 async function ausrKlick(b) {
   const a = b.dataset.act, x = ausr().find(x => x.id === eId);
   if (a === 'e-pack') return aufPackliste([x]);
-  if (a === 'e-packalle') return aufPackliste(ausr(eBereich).sort(SORT.name[1]));
+  if (a === 'e-packalle') return aufPackliste(ausr(eBereich).filter(x => x.anzahl).sort(SORT.name[1]));
   if (a === 'e-liste') { airTab = 'ausr'; eId = null; eVon = null; }
   if (a === 'e-koerper' || a === 'e-waffe') { eBereich = a.slice(2); airTab = 'ausr'; eId = null; eVon = null; }
   if (a === 'e-umbau') airTab = 'umbau';
@@ -861,8 +926,11 @@ async function ausrKlick(b) {
   if (a === 'e-zeig') { eVon = airTab === 'detail' ? wId : null; eId = b.dataset.id; airTab = 'ausrdetail'; }
   if (a === 'e-vonwaffe') { airTab = 'detail'; eId = null; eVon = null; }
   if (a === 'e-neu') { eId = null; tresor.entwurf = { bereich: eBereich, name: '', typ: ETYPEN[eBereich][0], anzahl: 1, montiert: {}, datum: '', stueck: 0, text: '', fotos: [] }; airTab = 'ausrform'; }
+  if (a === 'e-ueber') airTab = 'ausrueber';
+  if (a === 'e-schieb') airTab = 'ausrschieb';
+  if (a === 'e-neufuer') { eId = null; tresor.entwurf = { fuer: wId, bereich: 'waffe', name: '', typ: ETYPEN.waffe[0], anzahl: 1, montiert: {}, datum: '', stueck: 0, text: '', fotos: [] }; airTab = 'ausrform'; }
   if (a === 'e-bearbeiten') { tresor.entwurf = { ...x, montiert: mont(x), fotos: [...x.fotos] }; airTab = 'ausrform'; }
-  if (a === 'e-abbruch') { tresor.entwurf = null; airTab = eId ? 'ausrdetail' : 'ausr'; }
+  if (a === 'e-abbruch') { airTab = tresor.entwurf.fuer ? 'umbau' : eId ? 'ausrdetail' : 'ausr'; tresor.entwurf = null; }
   if (a === 'e-weg') {
     if (!confirm('Eintrag mit Fotos endgültig löschen?')) return;
     try { await store('readwrite', s => s.delete(x.id)); } catch (e) { return alert('Löschen hat nicht geklappt.'); }
@@ -874,12 +942,12 @@ async function ausrSubmit(form, f) {
   const knopf = form.querySelector('.btn:not([type=button])'), name = f.name.trim(), cent = centOderLeer(f.betrag), e = tresor.entwurf;
   if (knopf.disabled || !name) return;
   if (cent === null) return alert('Bitte einen gültigen Preis eingeben, z. B. 89,90');
-  const anzahl = Math.max(1, Math.round(+f.anzahl) || 1), belegt = summe(Object.values(e.montiert));
+  const anzahl = Math.max(0, Math.round(+f.anzahl) || 0), belegt = summe(Object.values(e.montiert));
   if (anzahl < belegt) return alert('Davon sind ' + belegt + ' montiert. Bau erst welche ab, dann kannst du die Menge verringern.');
   knopf.disabled = true;
   try {
-    const x = { id: eId || id(), art: 'ausr', bereich: e.bereich, name, typ: f.typ, anzahl, waffen: [], montiert: e.montiert, datum: f.datum, stueck: cent || 0, text: f.text.trim(), fotos: e.fotos };
-    await waffeSpeichern(x); eBereich = x.bereich; eId = x.id; tresor.entwurf = null; airTab = 'ausrdetail'; render(); scrollTo(0, 0);
+    const x = { id: eId || id(), art: 'ausr', bereich: e.bereich, name, typ: f.typ, anzahl, waffen: [], montiert: e.fuer && anzahl ? { [e.fuer]: 1 } : e.montiert, datum: f.datum, stueck: cent || 0, text: f.text.trim(), fotos: e.fotos };
+    await waffeSpeichern(x); eBereich = x.bereich; eId = e.fuer ? null : x.id; tresor.entwurf = null; airTab = e.fuer ? 'umbau' : 'ausrdetail'; render(); scrollTo(0, 0);
   } catch (err) { alert('Speichern hat nicht geklappt.'); }
   finally { knopf.disabled = false; }
 }
@@ -963,6 +1031,13 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   if (e.target.dataset.check) { const x = db.airsoft.find(x => x.id === e.target.dataset.check); x.ok = e.target.checked; save(); render(); }
   if (e.target.dataset.mont) return umbauHaken(e.target);
+  if (e.target.id === 'eziel') { $('#eneu').hidden = e.target.value !== 'neu'; return; }
+  if (e.target.id === 'ekat') {
+    const x = ausr().find(x => x.id === eId), ziel = e.target.value;
+    if (ziel.startsWith('koerper|') && montN(x) && !confirm('Das Teil ist montiert. Beim Verschieben zur Ausrüstung wird es abgebaut. Weiter?')) return render();
+    try { await waffeSpeichern(verschoben(x, ziel)); eBereich = ziel.slice(0, ziel.indexOf('|')); } catch (err) { alert('Verschieben hat nicht geklappt.'); }
+    return render();
+  }
   if (e.target.id === 'kart') return kontoFelder();
   if (e.target.id === 'wsort') { db.wSort = e.target.value; save(true); return render(); }
   if (e.target.id === 'tfoto' && e.target.files[0]) {
@@ -1002,6 +1077,7 @@ document.addEventListener('submit', e => {
   if (e.target.dataset.form.startsWith('t-')) return tresorSubmit(e.target, f);
   if (['leihe', 'rueck'].includes(e.target.dataset.form)) return leihSubmit(e.target.dataset.form, f);
   if (e.target.dataset.form.startsWith('w-')) return waffeSubmit(e.target, f);
+  if (['e-ueber', 'e-schieb'].includes(e.target.dataset.form)) return sammelSubmit(e.target, f);
   if (e.target.dataset.form === 'e-teil') return ausrSubmit(e.target, f);
   if (e.target.dataset.form.startsWith('g-')) return finSubmit(e.target.dataset.form, f);
   if (e.target.dataset.form.startsWith('k-')) return kontoSubmit(e.target.dataset.form, f);
