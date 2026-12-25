@@ -13,50 +13,95 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Nick-App</title>
 <style>
-:root{--bg:#101312;--card:#1b201e;--line:#2e3532;--text:#eef2ef;--muted:#9aa59f;--accent:#e8a33d;--on:#1a1204;--plus:#6fcf97;--minus:#ff8a7a}
-@media (prefers-color-scheme:light){:root{--bg:#f3f5f3;--card:#fff;--line:#d9dfdb;--text:#161b18;--muted:#5d6862;--accent:#a86400;--on:#fff;--plus:#1c7a45;--minus:#b93a2a}}
+:root{--bg:#12110f;--card:#1e1b18;--feld:#282420;--line:#38322b;--text:#f6f1ea;--muted:#b0a597;--accent:#f0aa42;--on:#231500;--plus:#7ed6a0;--minus:#ff8f7f;--leiste:#12110f}
+:root[data-farbe=wald]{--bg:#0f1411;--card:#19211c;--feld:#222d26;--line:#314037;--text:#eef5ef;--muted:#a0b0a5;--accent:#9ad48b;--on:#0c1c0a;--leiste:#0f1411}
+:root[data-farbe=ozean]{--bg:#0e1219;--card:#18202b;--feld:#212b39;--line:#313f51;--text:#eef3fa;--muted:#a0aec0;--accent:#7cb8ff;--on:#04182f;--leiste:#0e1219}
+@media (prefers-color-scheme:light){
+:root{--bg:#f8f4ee;--card:#fff;--feld:#f8f4ee;--line:#e3dace;--text:#231d16;--muted:#6d6254;--accent:#985800;--on:#fff;--plus:#1c7a45;--minus:#b93a2a}
+:root[data-farbe=wald]{--bg:#f1f6f1;--card:#fff;--feld:#f1f6f1;--line:#d5e0d6;--text:#16201a;--muted:#586a5e;--accent:#2f6f35;--on:#fff}
+:root[data-farbe=ozean]{--bg:#f0f4f9;--card:#fff;--feld:#f0f4f9;--line:#d3dde9;--text:#141c27;--muted:#56657a;--accent:#1a62b3;--on:#fff}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,system-ui,sans-serif}
-main{max-width:600px;margin:auto;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 100px)}
-h1{font-size:32px;margin:0 0 18px;letter-spacing:-.02em}
-h2{font-size:18px;margin:26px 0 10px}
-p{color:var(--muted);margin:6px 0 14px}
-nav{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;min-height:58px;background:none;border:0;color:var(--muted);font:600 14px system-ui}
-nav button.on{color:var(--accent)}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{min-height:130px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--text);font:inherit;display:flex;flex-direction:column;justify-content:space-between}
-.tile b{font-size:20px}.tile span{color:var(--muted);font-size:15px}
-form{display:grid;gap:10px}
-input,select{width:100%;min-height:50px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px}
-.btn{min-height:50px;border:0;border-radius:12px;background:var(--accent);color:var(--on);font:600 17px system-ui;width:100%}
-.btn.alt{background:var(--card);color:var(--text);border:1px solid var(--line);margin-top:10px}
-.row{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--line)}
-.row label{flex:1;display:flex;align-items:center;gap:12px;min-height:54px;overflow-wrap:anywhere}
-.row input[type=checkbox]{width:24px;min-height:24px;flex:none;accent-color:var(--accent)}
-.row .grow{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block;color:var(--muted)}
-.del{width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:22px}
-.done{color:var(--muted);text-decoration:line-through}
-.sum{font-size:36px;font-weight:700;font-variant-numeric:tabular-nums}
-.plus{color:var(--plus)}.minus{color:var(--minus)}
-.item{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);font:inherit;padding:0}
-.item small{display:block;color:var(--muted)}
-.fotos{display:grid;gap:12px;margin:12px 0}.fotos img{width:100%;border-radius:12px;display:block}
-.code{background:#fff;color:#000;border-radius:12px;padding:20px 12px;text-align:center;margin:12px 0}.code svg{width:100%;height:110px;display:block;margin-bottom:8px}
-.feld{margin:14px 0;overflow-wrap:anywhere;white-space:pre-wrap}.feld small{display:block;color:var(--muted)}
-.btn.weg{color:var(--minus)}
-textarea{width:100%;min-height:90px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-#voll{position:fixed;inset:0;background:#000;z-index:9;display:flex;align-items:center}#voll img{width:100%;max-height:100%;object-fit:contain}
-body.verdeckt main{visibility:hidden}body.verdeckt #voll{display:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--leiste);z-index:5}
+button{font-family:inherit;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:600px;margin:auto;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+h1{font-size:30px;line-height:1.2;margin:0 0 20px;letter-spacing:-.02em;overflow-wrap:anywhere}
+h2{font-size:18px;line-height:1.3;margin:28px 0 12px}
+p{color:var(--muted);margin:0 0 12px}
+.nach{margin:12px 0 0}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+/* Navigation */
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:0 4px env(safe-area-inset-bottom);z-index:4}
 nav[hidden]{display:none}
-.monat{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.monat button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:24px}.monat b{font-size:19px}
-.item.z{min-height:54px}.hinweis{border:1px solid var(--accent);border-radius:16px;padding:16px;margin-bottom:16px}.hinweis b{font-size:18px}
-.tabs button{padding:0 4px}
-.pfad{background:none;border:0;color:var(--accent);font:600 16px system-ui;padding:0;min-height:44px;margin-top:-12px}
-.wbild{width:76px;height:60px;border-radius:10px;object-fit:cover;background:var(--card);flex:none;border:1px solid var(--line)}
-.item.w{min-height:84px}.sort{margin:14px 0 4px}
-.tabs{display:flex;gap:8px;margin-bottom:18px}.tabs button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:600 16px system-ui}.tabs .on{border-color:var(--accent);color:var(--accent)}
-.item span{flex:1;min-width:0;overflow-wrap:anywhere}.item b{font-variant-numeric:tabular-nums}
+nav button{flex:1 1 0;min-width:0;height:62px;padding:0;background:none;border:0;color:var(--muted);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+nav button.on{color:var(--accent)}
+.pfad{display:flex;align-items:center;background:none;border:0;color:var(--accent);font-size:16px;font-weight:600;padding:0;height:44px;margin:-14px 0 4px}
+/* Kacheln */
+.datum{margin:0 0 2px;font-size:15px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{min-width:0;min-height:136px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;color:var(--text);font-size:17px;line-height:1.35;display:flex;flex-direction:column}
+.tile .ico{color:var(--accent);width:30px;height:30px}
+.tile b{font-size:19px;margin-top:14px}.tile span{color:var(--muted);font-size:15px}
+.tile.breit{grid-column:1/-1;min-height:0}
+.kopf{display:flex;align-items:center;gap:10px;color:var(--accent)}.tile .kopf .ico{margin:0;width:26px;height:26px}.tile .kopf b{margin:0;color:var(--text)}
+.tile .sum{margin:14px 0 0}.tile .neben{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
+.balken{height:8px;border-radius:4px;background:var(--feld);overflow:hidden;margin-top:14px}.balken i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.held{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.held p{margin:0 0 2px;font-size:15px}
+.sum{font-size:36px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hinweis{background:var(--card);border:1px solid var(--accent);border-radius:18px;padding:16px;margin-bottom:12px}.hinweis b{font-size:18px}.hinweis p{margin:4px 0 14px}.hinweis .btn{margin:0}
+/* Formulare */
+form{display:grid;gap:14px}
+form label,.sort{display:grid;gap:6px;font-size:15px;color:var(--muted);min-width:0}
+input,select,textarea{display:block;width:100%;min-width:0;max-width:100%;height:50px;margin:0;font:17px/1.4 -apple-system,system-ui,sans-serif;color:var(--text);background-color:var(--feld);border:1px solid var(--line);border-radius:12px;padding:0 14px;text-align:left;-webkit-appearance:none;appearance:none}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date],input[type=month]{line-height:48px}
+select{padding-right:42px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(-45deg,transparent 50%,var(--muted) 50%);background-size:7px 7px;background-position:right 21px center,right 15px center;background-repeat:no-repeat}
+textarea{height:auto;min-height:100px;padding:12px 14px;resize:none}
+.btn{display:block;width:100%;min-height:50px;margin:12px 0 0;padding:8px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--accent);color:var(--on);font-size:17px;line-height:1.3;font-weight:600}
+.btn.alt{background:var(--card);color:var(--text);border-color:var(--line)}
+.btn.weg{color:var(--minus)}
+form .btn,h1+.btn,h2+.btn{margin-top:0}
+details{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+summary{min-height:50px;display:flex;align-items:center;justify-content:center;font-weight:600;list-style:none;cursor:pointer;padding:0 16px}
+summary::-webkit-details-marker{display:none}
+details[open] summary{justify-content:space-between}details[open] summary::after{content:"Schließen";color:var(--muted);font-weight:400;font-size:15px}
+details form{padding:2px 16px 16px}
+details.haupt:not([open]){background:var(--accent);border-color:var(--accent);color:var(--on)}
+/* Listen: aufeinanderfolgende Zeilen bilden eine Karte */
+.row,.item{width:100%;display:flex;align-items:center;gap:12px;min-height:58px;margin:0;padding:8px 16px;text-align:left;font-size:17px;line-height:1.35;color:var(--text);background:var(--card);border:solid var(--line);border-width:0 1px 1px;border-radius:0}
+:not(.row,.item)+.row,:not(.row,.item)+.item,.row:first-child,.item:first-child{border-top-width:1px;border-top-left-radius:14px;border-top-right-radius:14px}
+.row:not(:has(+.row,+.item)),.item:not(:has(+.row,+.item)){border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+.row .grow,.item span{flex:1;min-width:0;overflow-wrap:anywhere}
+.row b,.item b{flex:none;font-variant-numeric:tabular-nums}
+.row small,.item small{display:block;color:var(--muted);font-size:14px}
+.row small span{display:inline}
+.row label{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:42px;overflow-wrap:anywhere}
+.row input[type=checkbox]{width:26px;height:26px;flex:none;padding:0;border-radius:8px;border:2px solid var(--muted);background:none}
+.row input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/18px no-repeat;border-color:var(--accent)}
+.del{width:44px;height:44px;margin:-4px -14px -4px -8px;padding:0;flex:none;border:0;background:none;color:var(--muted);font-size:22px;line-height:1}
+.done{color:var(--muted);text-decoration:line-through}
+.plus{color:var(--plus)}.minus{color:var(--minus)}
+.feld{padding:10px 16px;background:var(--card);border:solid var(--line);border-width:0 1px 1px;overflow-wrap:anywhere;white-space:pre-wrap}.feld small{display:block;color:var(--muted);font-size:14px}
+:not(.feld)+.feld{border-top-width:1px;border-top-left-radius:14px;border-top-right-radius:14px}
+.feld:not(:has(+.feld)){border-bottom-left-radius:14px;border-bottom-right-radius:14px;margin-bottom:12px}
+.fotos{display:grid;gap:12px;margin:0 0 12px}.fotos:empty{display:none}form .fotos{margin:0}.fotos img{width:100%;border-radius:14px;display:block}
+.code{background:#fff;color:#000;border-radius:14px;padding:20px 12px;text-align:center;margin:0 0 12px}.code svg{width:100%;height:110px;display:block;margin-bottom:8px}
+.wbild{width:72px;height:56px;border-radius:10px;object-fit:cover;background:var(--feld);color:var(--muted);flex:none;display:flex;align-items:center;justify-content:center}
+.sort{margin:16px 0 12px}
+.tabs{display:flex;gap:4px;margin-bottom:16px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.tabs button{flex:1 1 0;min-width:0;height:42px;padding:0;border:0;border-radius:10px;background:none;color:var(--muted);font-size:15px;font-weight:600}.tabs .on{background:var(--accent);color:var(--on)}
+.monat{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.monat button{width:44px;height:44px;padding:0 0 3px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:24px;line-height:1}.monat b{font-size:19px}
+.farben{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.farben button{min-width:0;padding:14px 4px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:15px;font-weight:600}.farben i{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 8px}.farben .on{border-color:var(--accent)}
+.sperre{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 116px);display:flex;flex-direction:column;justify-content:center}
+.logo{display:block;width:84px;height:84px;border-radius:20px;border:1px solid var(--line);margin:0 auto 18px}.sperre>h1,.sperre>p{text-align:center}.sperre>h1{margin-bottom:6px}.sperre>p{margin-bottom:22px}
+#voll{position:fixed;inset:0;background:#000;z-index:9;display:flex;align-items:center}#voll img{width:100%;max-height:100%;object-fit:contain}
+[hidden]{display:none!important}
+form+.row{margin-top:20px}form+p{margin-top:16px}.fotos .btn{margin-top:10px}
+body.verdeckt main{visibility:hidden}body.verdeckt #voll{display:none}
 </style>
 </head>
 <body>
@@ -64,7 +109,7 @@ nav[hidden]{display:none}
 <nav id="nav"></nav>
 <script>
 const KEY = 'nick-app';
-const leer = () => ({ airsoft: [], finanzen: [], verliehen: [], wSort: 'name', gehalt: [], fix: [], geaendert: true, backup: null });
+const leer = () => ({ airsoft: [], finanzen: [], verliehen: [], wSort: 'name', gehalt: [], fix: [], konten: [], geaendert: true, backup: null });
 let db = leer();
 // Bis zur App-Sperre lagen Airsoft und Finanzen offen im localStorage; oeffnen() übernimmt sie verschlüsselt.
 const altLesen = () => { try { return { ...leer(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return null; } };
@@ -78,9 +123,34 @@ function save(still) {
     .catch(() => alert('Speichern hat nicht geklappt. Bitte ein Backup machen.'));
   return speichern;
 }
+// ---- Aussehen: nur die Farbwahl liegt offen im localStorage, damit auch der Sperrbildschirm sie kennt ----
+const FARBEN = { bernstein: ['Bernstein', '#f0aa42'], wald: ['Wald', '#9ad48b'], ozean: ['Ozean', '#7cb8ff'] };
+let farbe = 'bernstein';
+try { farbe = localStorage.getItem('nick-farbe') || farbe; } catch (e) {}
+if (!FARBEN[farbe]) farbe = 'bernstein';
+document.documentElement.dataset.farbe = farbe;
+const ICON = {
+  start: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
+  airsoft: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 2v5M12 17v5M2 12h5M17 12h5',
+  finanzen: 'M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3M20 11h-4a2.500 2.500 0 0 0 0 5h4',
+  tresor: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.500 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.500 16c.5-1.500 5.500-1.500 6 0M15 10h3M15 14h3',
+  mehr: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
+  pack: 'M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M12 6.500h8M12 12.500h8M12 18.500h8'
+};
+const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+// Jedes Formularfeld bekommt eine Beschriftung darüber, das Beispiel bleibt als Platzhalter.
+function beschriften() {
+  document.querySelectorAll('main form input, main form select, main form textarea').forEach(f => {
+    if (f.hidden || f.closest('label')) return;
+    const ph = f.placeholder || '', [name, beispiel] = ph.split(', z. B. '), l = document.createElement('label');
+    l.append(f.getAttribute('aria-label') || name);
+    if (ph) f.placeholder = beispiel ? 'z. B. ' + beispiel : '';
+    f.removeAttribute('aria-label'); f.replaceWith(l); l.append(f);
+  });
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const euro = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const euro = c => ((c || 0) / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const datum = d => d.split('-').reverse().join('.');
 const heute = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -111,7 +181,7 @@ async function zu(key, obj) {
   return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))) };
 }
 const auf = async (key, x) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(x.iv) }, key, unb64(x.data))));
-function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); db = leer(); finTab = 'konto'; leihId = null; fixId = null; finMonat = ''; airZurueck(); const v = $('#voll'); if (v) v.remove(); }
+function sperren() { Object.assign(tresor, { key: null, roh: null, fidNeu: null, liste: [], ansicht: 'liste', id: null, entwurf: null }); db = leer(); finTab = 'konto'; leihId = null; fixId = null; kontoId = null; finMonat = ''; airZurueck(); const v = $('#voll'); if (v) v.remove(); }
 async function metaLaden() {
   tresor.meta = await store('readonly', s => s.get('meta')) || null;
   tresor.fid = await store('readonly', s => s.get('faceid')) || null;
@@ -234,12 +304,12 @@ function tresorView() {
   const x = T.ansicht === 'detail' && T.liste.find(x => x.id === T.id);
   if (x) {
     const svg = x.code && strichcode(x.code, x.nummer), feld = (n, v) => v ? `<div class="feld"><small>${n}</small>${esc(v)}</div>` : '';
-    return `<h1>${esc(x.name)}</h1>${svg ? `<div class="code">${svg}${esc(x.nummer)}</div>` : feld('Nummer', x.nummer)}
+    return `${pfad('t-zurueck', 'Persönlich')}<h1>${esc(x.name)}</h1>${svg ? `<div class="code">${svg}${esc(x.nummer)}</div>` : feld('Nummer', x.nummer)}
       ${feld('Gültig bis', x.bis && datum(x.bis))}${feld('Notiz', x.notiz)}
       <div class="fotos">${x.fotos.map((f, i) => `<img src="${esc(f)}" data-voll="${i}" alt="Foto ${i + 1}">`).join('')}</div>
-      <button class="btn" data-act="t-zurueck">Zurück</button><button class="btn alt" data-act="t-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="t-loeschen">Löschen</button>`;
+      <button class="btn alt" data-act="t-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="t-loeschen">Löschen</button>`;
   }
-  return `<h1>Persönlich</h1><button class="btn" data-act="t-neu">Neuer Eintrag</button>
+  return `<h1>Persönlich</h1><button class="btn" data-act="t-neu">+ Neuer Eintrag</button>
     ${Object.entries(ARTEN).map(([k, n]) => { const l = T.liste.filter(x => x.art === k).sort((a, b) => a.name.localeCompare(b.name, 'de')); return l.length ? `<h2>${n}</h2>` + l.map(x => `<button class="item" data-act="t-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}${x.bis ? `<small>${x.bis < heute() ? 'Abgelaufen am' : 'Gültig bis'} ${esc(datum(x.bis))}</small>` : ''}</span></button>`).join('') : ''; }).join('') || '<p>Noch nichts eingetragen.</p>'}`;
 }
 const pwFelder = '<input type="password" name="pw" placeholder="Neues Passwort, mind. 8 Zeichen" minlength="8" autocomplete="new-password" required><input type="password" name="pw2" placeholder="Passwort wiederholen" autocomplete="new-password" required>';
@@ -251,17 +321,17 @@ function sperrView() {
   if (!T.meta) return `<h1>Nick-App</h1><p>Leg ein Passwort fest. Damit wird alles in der App verschlüsselt. Face ID kannst du danach einschalten.</p><p><b>Vergisst du das Passwort, kann es niemand zurücksetzen.</b></p>
     <form data-form="t-neu">${pwFelder}<button class="btn">App einrichten</button></form>
     <h2>Neues Handy?</h2><button class="btn alt" data-act="import">Backup einspielen</button>${dateiFeld}`;
-  return `<h1>Nick-App</h1><p>Die App ist gesperrt.</p>${T.fid ? '<button class="btn" data-act="t-fidauf">Mit Face ID entsperren</button><h2>Oder mit Passwort</h2>' : ''}
-    <form data-form="t-auf"><input type="password" name="pw" placeholder="Passwort" autocomplete="current-password" required><button class="btn ${T.fid ? 'alt' : ''}">Entsperren</button></form>`;
+  return `<div class="sperre"><img class="logo" src="icon.png" alt=""><h1>Nick-App</h1><p>Schön, dass du da bist.</p>${T.fid ? '<button class="btn" data-act="t-fidauf">Mit Face ID entsperren</button><h2>Oder mit Passwort</h2>' : ''}
+    <form data-form="t-auf"><input type="password" name="pw" placeholder="Passwort" autocomplete="current-password" required><button class="btn ${T.fid ? 'alt' : ''}">Entsperren</button></form></div>`;
 }
-const mehrView = () => `<h1>Mehr</h1><h2>Sicherheit</h2>
+const mehrView = () => `<h1>Mehr</h1><h2>Aussehen</h2><div class="farben">${Object.entries(FARBEN).map(([k, [n, c]]) => `<button data-act="d-${k}" class="${k === farbe ? 'on' : ''}" aria-pressed="${k === farbe}"><i style="background:${c}"></i>${n}</button>`).join('')}</div><h2>Sicherheit</h2>
   ${tresor.fid ? '<button class="btn alt" data-act="t-fidaus">Face ID ausschalten</button>' : window.PublicKeyCredential ? '<button class="btn" data-act="t-fidein">Face ID einschalten</button>' : ''}
   <button class="btn alt" data-act="t-sperren">Jetzt sperren</button>
-  <h2>Passwort ändern</h2><form data-form="t-pw">${pwFelder}<button class="btn alt">Neues Passwort speichern</button></form>
+  <details><summary>Passwort ändern</summary><form data-form="t-pw">${pwFelder}<button class="btn alt">Neues Passwort speichern</button></form></details>
   <h2>Backup</h2><p>Deine Daten liegen nur auf diesem Handy. Sichere sie regelmäßig in „Dateien“. Das Backup ist verschlüsselt und braucht das Passwort, das beim Sichern galt.</p>
   <p>Letztes Backup: ${db.backup ? esc(datum(db.backup)) : 'noch keins'}</p>
   <button class="btn" data-act="export">Backup sichern</button><button class="btn alt" data-act="import">Backup einspielen</button>${dateiFeld}
-  <button class="btn alt" data-act="b-kal">Monatliche Erinnerung in den Kalender</button>`;
+  <button class="btn alt" data-act="b-kal">Erinnerung in den Kalender</button>`;
 async function tresorKlick(b) {
   const T = tresor, a = b.dataset.act;
   if (a === 't-fidein' || a === 't-fidauf') return faceidKlick(b);
@@ -323,22 +393,21 @@ document.addEventListener('visibilitychange', () => {
 let finTab = 'konto', leihId = null;
 const offen = x => x.cent - x.zurueck.reduce((s, z) => s + z.cent, 0);
 const offenGesamt = () => db.verliehen.reduce((s, x) => s + offen(x), 0);
-const finTabs = () => `<h1>Finanzen</h1><div class="tabs">${[['l-konto', 'konto', 'Monat'], ['g-fix', 'fix', 'Fixkosten'], ['l-liste', 'verliehen', 'Verliehen']].map(([a, k, n]) => `<button data-act="${a}" class="${finTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+const finTabs = () => `<h1>Finanzen</h1><div class="tabs">${[['l-konto', 'konto', 'Monat'], ['g-fix', 'fix', 'Fixkosten'], ['l-liste', 'verliehen', 'Verliehen'], ['k-liste', 'konten', 'Vermögen']].map(([a, k, n]) => `<button data-act="${a}" class="${finTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 const leihInfo = x => (offen(x) ? (x.bis ? (x.bis < heute() ? '<span class="minus">Überfällig seit ' : '<span>Zurück bis ') + esc(datum(x.bis)) + '</span>' : 'Seit ' + esc(datum(x.datum))) : 'Zurückgezahlt') + (offen(x) && x.zurueck.length ? ' · von ' + euro(x.cent) : '');
 function verliehenView() {
   const x = db.verliehen.find(x => x.id === leihId);
-  if (x) return `<h1>${esc(x.name)}</h1><p>Noch offen</p><div class="sum">${euro(offen(x))}</div>
+  if (x) return `${pfad('l-liste', 'Verliehen')}<h1>${esc(x.name)}</h1><div class="held"><p>Noch offen</p><div class="sum">${euro(offen(x))}</div></div>
     <div class="feld"><small>Verliehen am ${esc(datum(x.datum))}</small>${euro(x.cent)}</div>
     ${x.bis ? `<div class="feld"><small>Zurück bis</small>${esc(datum(x.bis))}</div>` : ''}${x.notiz ? `<div class="feld"><small>Wofür</small>${esc(x.notiz)}</div>` : ''}
     ${offen(x) ? `<h2>Rückzahlung</h2><form data-form="rueck"><input name="betrag" aria-label="Betrag" inputmode="decimal" value="${(offen(x) / 100).toFixed(2).replace('.', ',')}" required><input name="datum" aria-label="Datum" type="date" value="${heute()}" required><button class="btn">Rückzahlung speichern</button></form>` : ''}
     ${x.zurueck.length ? '<h2>Bisher zurück</h2>' + x.zurueck.map(z => `<div class="row"><div class="grow">${esc(datum(z.datum))}</div><b class="plus">${euro(z.cent)}</b><button class="del" data-act="l-zweg" data-id="${esc(z.id)}" aria-label="Löschen">×</button></div>`).join('') : ''}
-    ${offen(x) && x.bis ? '<button class="btn alt" data-act="l-kal">Rückgabetermin in den Kalender</button>' : ''}<button class="btn alt" data-act="l-liste">Zurück zur Liste</button><button class="btn alt weg" data-act="l-weg">Eintrag löschen</button>`;
+    ${offen(x) && x.bis ? '<button class="btn alt" data-act="l-kal">Rückgabetermin in den Kalender</button>' : ''}<button class="btn alt weg" data-act="l-weg">Eintrag löschen</button>`;
   const zeile = x => `<button class="item" data-act="l-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}<small>${leihInfo(x)}</small></span><b>${euro(offen(x) || x.cent)}</b></button>`;
   const auf = db.verliehen.filter(offen).sort((a, b) => (a.bis || '9').localeCompare(b.bis || '9') || a.datum.localeCompare(b.datum)), zu = db.verliehen.filter(x => !offen(x));
-  return `${finTabs()}<p>Bekommst du noch zurück</p><div class="sum">${euro(offenGesamt())}</div>
-    <h2>Offen</h2>${auf.map(zeile).join('') || '<p>Niemand schuldet dir Geld.</p>'}
-    <h2>Neu verliehen</h2><form data-form="leihe"><input name="name" placeholder="An wen?" required maxlength="60"><input name="betrag" inputmode="decimal" placeholder="Betrag, z. B. 50" required>
-    <input name="notiz" placeholder="Wofür? (optional)" maxlength="100"><label>Verliehen am<input name="datum" type="date" value="${heute()}" required></label><label>Zurück bis (optional)<input name="bis" type="date"></label><button class="btn">Speichern</button></form>
+  return `${finTabs()}<div class="held"><p>Bekommst du noch zurück</p><div class="sum">${euro(offenGesamt())}</div></div>
+    <details class="haupt"><summary>+ Verliehenes eintragen</summary><form data-form="leihe"><input name="name" placeholder="An wen?" required maxlength="60"><input name="betrag" inputmode="decimal" placeholder="Betrag, z. B. 50" required>
+    <input name="notiz" placeholder="Wofür? (optional)" maxlength="100"><label>Verliehen am<input name="datum" type="date" value="${heute()}" required></label><label>Zurück bis (optional)<input name="bis" type="date"></label><button class="btn">Speichern</button></form></details><h2>Offen</h2>${auf.map(zeile).join('') || '<p>Niemand schuldet dir Geld.</p>'}
     ${zu.length ? '<h2>Erledigt</h2>' + zu.map(zeile).join('') : ''}`;
 }
 function leihKlick(b) {
@@ -374,7 +443,7 @@ async function termin(titel, tag, text, regel) {
 // ---- Finanzen: Gehalt und Fixkosten haben Stufen { ab: 'JJJJ-MM', cent }, damit alte Monate richtig bleiben ----
 let fixId = null, finMonat = '';
 const RHYTHMUS = { 1: 'monatlich', 3: 'vierteljährlich', 6: 'halbjährlich', 12: 'jährlich' };
-const KATEGORIEN = ['Wohnen', 'Strom & Internet', 'Versicherung', 'Auto', 'Abos', 'Kredit', 'Lebenshaltung', 'Sonstiges'];
+const KATEGORIEN = ['Wohnen', 'Strom & Internet', 'Versicherung', 'Auto', 'Abos', 'Kredit', 'Sparen & Vorsorge', 'Lebenshaltung', 'Sonstiges'];
 const jetzt = () => heute().slice(0, 7);
 const mNr = m => +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1;
 const mAus = n => Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0');
@@ -402,22 +471,22 @@ function naechste(x) {
 }
 function monatView() {
   const m = finMonat || jetzt(), w = monatsWerte(m), jahr = m.slice(0, 4);
+  const gespart = summe(db.fix.filter(x => db.konten.some(k => k.id === x.ziel)).map(x => proMonat(fixStufe(x, m))));
   const jahresSumme = -summe(db.finanzen.filter(x => x.cent < 0 && x.datum.startsWith(jahr)).map(x => x.cent));
   const gross = db.fix.filter(x => (fixStufe(x, m) || { alle: 1 }).alle > 1).map(x => [faelligIn(x, m), x]).filter(x => x[0]).sort((a, b) => a[0].localeCompare(b[0]));
-  const zeile = (a, n, k, c, minus) => `<button class="item z" data-act="${a}"><span>${n}${k ? `<small>${k}</small>` : ''}</span><b class="${c ? (minus ? 'minus' : 'plus') : ''}">${euro(minus && c ? -c : c)}</b></button>`;
-  const fest = (n, c, minus) => `<div class="row"><div class="grow">${n}</div><b class="${c ? (minus ? 'minus' : 'plus') : ''}">${euro(minus && c ? -c : c)}</b></div>`;
+  const zeile = (a, n, k, c, minus) => `<button class="item z" data-act="${a}"><span>${n}${k ? `<small>${k}</small>` : ''}</span><b class="${c && !minus ? 'plus' : ''}">${euro(minus && c ? -c : c)}</b></button>`;
+  const fest = (n, c, minus) => `<div class="row"><div class="grow">${n}</div><b class="${c && !minus ? 'plus' : ''}">${euro(minus && c ? -c : c)}</b></div>`;
   return `${finTabs()}<div class="monat"><button data-act="g-vor" aria-label="Monat zurück">‹</button><b>${mName(m)}</b><button data-act="g-nach" aria-label="Monat weiter">›</button></div>
-    ${w.hatGehalt ? `<p>Bleibt übrig</p><div class="sum ${w.rest < 0 ? 'minus' : ''}">${euro(w.rest)}</div>` : `<p>Ausgaben</p><div class="sum">${euro(w.fix + w.aus)}</div><button class="btn alt" data-act="g-gehalt">Gehalt eintragen</button>`}
-    <div style="margin-top:14px">${w.hatGehalt ? zeile('g-gehalt', 'Gehalt', 'Tippen zum Ändern', w.gehalt) : ''}${w.ein ? fest('Sondereinnahmen', w.ein) : ''}${zeile('g-fix', 'Fixkosten', 'Jahresbeiträge auf den Monat umgelegt', w.fix, true)}${fest('Sonderausgaben', w.aus, true)}</div>
-    ${w.hatGehalt && db.fix.length && !db.fix.some(x => x.kat === 'Lebenshaltung' && fixStufe(x, m)) ? '<p style="margin-top:14px">Einkäufe und Tanken sind noch nicht drin. Leg dafür unter Fixkosten einen Schätzbetrag „Lebenshaltung“ an.</p>' : ''}
+    ${w.hatGehalt ? `<div class="held"><p>Bleibt übrig</p><div class="sum ${w.rest < 0 ? 'minus' : ''}">${euro(w.rest)}</div></div>` : `<div class="held"><p>Ausgaben</p><div class="sum">${euro(w.fix + w.aus)}</div></div><button class="btn alt" data-act="g-gehalt">Gehalt eintragen</button>`}
+    <div class="liste">${w.hatGehalt ? zeile('g-gehalt', 'Gehalt', 'Tippen zum Ändern', w.gehalt) : ''}${w.ein ? fest('Sondereinnahmen', w.ein) : ''}${zeile('g-fix', 'Fixkosten', gespart ? 'davon ' + euro(gespart) + ' ins Vermögen' : 'Jahresbeiträge auf den Monat umgelegt', w.fix, true)}${fest('Sonderausgaben', w.aus, true)}</div>
+    ${w.hatGehalt && db.fix.length && !db.fix.some(x => x.kat === 'Lebenshaltung' && fixStufe(x, m)) ? '<p class="nach">Einkäufe und Tanken sind noch nicht drin. Leg dafür unter Fixkosten einen Schätzbetrag „Lebenshaltung“ an.</p>' : ''}
     ${gross.length ? `<h2>Größere Abbuchungen im ${mName(m)}</h2>` + gross.map(([d, x]) => `<div class="row"><div class="grow">${esc(x.name)}<small>${esc(datum(d))}</small></div><b>${euro(fixStufe(x, m).cent)}</b></div>`).join('') : ''}
-    <h2>Neue Sonderausgabe</h2>
-    <form data-form="finanzen"><select name="art" aria-label="Art"><option value="-1">Sonderausgabe</option><option value="1">Sondereinnahme</option></select>
+    <details class="haupt"><summary>+ Sonderausgabe eintragen</summary><form data-form="finanzen"><select name="art" aria-label="Art"><option value="-1">Sonderausgabe</option><option value="1">Sondereinnahme</option></select>
     <input name="betrag" inputmode="decimal" placeholder="Betrag, z. B. 24,90" required><input name="text" placeholder="Wofür?" required maxlength="100">
-    <input name="datum" aria-label="Datum" type="date" value="${m === jetzt() ? heute() : m + '-01'}" required><button class="btn">Speichern</button></form>
+    <input name="datum" aria-label="Datum" type="date" value="${m === jetzt() ? heute() : m + '-01'}" required><button class="btn">Speichern</button></form></details>
     <h2>Einträge im ${mName(m)}</h2>
-    ${[...w.einzeln].sort((a, b) => b.datum.localeCompare(a.datum)).map(x => `<div class="row"><div class="grow">${esc(x.text)}<small>${esc(datum(x.datum))}</small></div><b class="${x.cent < 0 ? 'minus' : 'plus'}">${euro(x.cent)}</b><button class="del" data-del="finanzen:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}
-    <p style="margin-top:18px">Sonderausgaben ${jahr} gesamt: <b>${euro(jahresSumme)}</b></p>`;
+    ${[...w.einzeln].sort((a, b) => b.datum.localeCompare(a.datum)).map(x => `<div class="row"><div class="grow">${esc(x.text)}<small>${esc(datum(x.datum))}</small></div><b class="${x.cent < 0 ? '' : 'plus'}">${euro(x.cent)}</b><button class="del" data-del="finanzen:${esc(x.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch nichts eingetragen.</p>'}
+    <p class="nach">Sonderausgaben ${jahr} gesamt: <b>${euro(jahresSumme)}</b></p>`;
 }
 const stufenListe = (l, art) => [...l].reverse().map(s => `<div class="row"><div class="grow">ab ${mName(s.ab)}${s.alle ? `<small>${RHYTHMUS[s.alle]}</small>` : ''}</div><b>${euro(s.cent)}</b>${art === 'gehalt' || l.length > 1 ? `<button class="del" data-act="g-sweg" data-id="${esc(s.ab)}" aria-label="Löschen">×</button>` : ''}</div>`).join('');
 const abFeld = () => `<label>Gilt ab<input name="ab" type="month" value="${jetzt()}" pattern="\\d{4}-\\d{2}" required></label>`;
@@ -425,31 +494,31 @@ const alleFeld = v => `<select name="alle" aria-label="Rhythmus">${Object.entrie
 const katFeld = v => `<select name="kat" aria-label="Kategorie">${KATEGORIEN.map(k => `<option ${k === v ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`;
 function gehaltView() {
   const g = stufe(db.gehalt, jetzt());
-  return `${pfad('l-konto', 'Finanzen')}<h1>Gehalt</h1>${g ? `<p>Netto im Monat</p><div class="sum">${euro(g.cent)}</div>` : '<p>Trag dein Nettogehalt ein, also das, was auf dem Konto ankommt.</p>'}
+  return `${pfad('l-konto', 'Finanzen')}<h1>Gehalt</h1>${g ? `<div class="held"><p>Netto im Monat</p><div class="sum">${euro(g.cent)}</div></div>` : '<p>Trag dein Nettogehalt ein, also das, was auf dem Konto ankommt.</p>'}
     <h2>${db.gehalt.length ? 'Neues Gehalt' : 'Gehalt eintragen'}</h2><form data-form="g-gehalt"><input name="betrag" inputmode="decimal" placeholder="Netto, z. B. 2.500" required>${abFeld()}<button class="btn">Speichern</button></form>
-    <p style="margin-top:12px">Frühere Monate behalten den alten Betrag. Weihnachtsgeld oder Bonus trägst du als Sondereinnahme ein.</p>
+    <p class="nach">Frühere Monate behalten den alten Betrag. Weihnachtsgeld oder Bonus trägst du als Sondereinnahme ein.</p>
     ${db.gehalt.length ? '<h2>Verlauf</h2>' + stufenListe(db.gehalt, 'gehalt') : ''}`;
 }
 function fixView() {
   if (fixId === 'neu') return `${pfad('g-fix', 'Fixkosten')}<h1>Neue Fixkosten</h1><form data-form="g-neu"><input name="name" placeholder="Name, z. B. Miete" required maxlength="60">${katFeld()}<input name="betrag" inputmode="decimal" placeholder="Betrag pro Abbuchung" required>${alleFeld(1)}${abFeld()}
-    <label>Nächste Abbuchung (optional)<input name="faellig" type="date"></label><button class="btn">Speichern</button></form>`;
+    <label>Nächste Abbuchung (optional)<input name="faellig" type="date"></label>${zielFeld()}<button class="btn">Speichern</button></form>`;
   const x = db.fix.find(x => x.id === fixId), m = jetzt();
   if (x) {
     const s = fixStufe(x, m), l = s || x.stufen[x.stufen.length - 1], n = naechste(x);
-    return `${pfad('g-fix', 'Fixkosten')}<h1>${esc(x.name)}</h1><p>Pro Monat</p><div class="sum">${euro(proMonat(s))}</div>
+    return `${pfad('g-fix', 'Fixkosten')}<h1>${esc(x.name)}</h1><div class="held"><p>Pro Monat</p><div class="sum">${euro(proMonat(s))}</div></div>
       <div class="feld"><small>Abbuchung</small>${euro(l.cent)} ${RHYTHMUS[l.alle]}</div>${n ? `<div class="feld"><small>Nächste Abbuchung</small>${esc(datum(n))}</div>` : ''}
-      ${x.ende ? `<div class="feld"><small>Letzter Monat</small>${mName(x.ende)}</div>` : ''}
-      <h2>Betrag ändern</h2><form data-form="g-stufe"><input name="betrag" inputmode="decimal" placeholder="Neuer Betrag" required>${alleFeld(l.alle)}${abFeld()}<button class="btn">Neuen Betrag speichern</button></form>
+      ${db.konten.some(k => k.id === x.ziel) ? `<div class="feld"><small>Fließt in</small>${esc(db.konten.find(k => k.id === x.ziel).name)}</div>` : ''}${x.ende ? `<div class="feld"><small>Letzter Monat</small>${mName(x.ende)}</div>` : ''}
+      <details class="haupt"><summary>Betrag ändern</summary><form data-form="g-stufe"><input name="betrag" inputmode="decimal" placeholder="Neuer Betrag" required>${alleFeld(l.alle)}${abFeld()}<button class="btn">Neuen Betrag speichern</button></form></details>
       <h2>Verlauf</h2>${stufenListe(x.stufen)}
-      <h2>Angaben</h2><form data-form="g-daten"><input name="name" aria-label="Name" value="${esc(x.name)}" required maxlength="60">${katFeld(x.kat)}<label>Abbuchung am (optional)<input name="faellig" type="date" value="${esc(x.faellig)}"></label>
-      <label>Letzter Monat, falls gekündigt (optional)<input name="ende" type="month" value="${esc(x.ende)}"></label><button class="btn alt">Angaben speichern</button></form>
+      <details><summary>Angaben bearbeiten</summary><form data-form="g-daten"><input name="name" aria-label="Name" value="${esc(x.name)}" required maxlength="60">${katFeld(x.kat)}<label>Abbuchung am (optional)<input name="faellig" type="date" value="${esc(x.faellig)}"></label>
+      <label>Letzter Monat, falls gekündigt (optional)<input name="ende" type="month" value="${esc(x.ende)}"></label>${zielFeld(x.ziel)}<button class="btn alt">Angaben speichern</button></form></details>
       <button class="btn alt weg" data-act="g-weg">Löschen</button>`;
   }
   const aktiv = db.fix.filter(x => fixStufe(x, m)), rest = db.fix.filter(x => !fixStufe(x, m)), ges = summe(aktiv.map(x => proMonat(fixStufe(x, m))));
   const zeile = x => { const s = fixStufe(x, m), n = s && s.alle > 1 && naechste(x); return `<button class="item" data-act="g-zeig" data-id="${esc(x.id)}"><span>${esc(x.name)}${!s ? `<small>${x.ende && x.ende < m ? 'Beendet' : 'Ab ' + mName(x.stufen[0].ab)}</small>` : s.alle > 1 ? `<small>${euro(s.cent)} ${RHYTHMUS[s.alle]}${n ? ' · ' + esc(datum(n)) : ''}</small>` : ''}</span><b>${s ? euro(proMonat(s)) : ''}</b></button>`; };
-  return `${finTabs()}<p>Fixkosten pro Monat</p><div class="sum">${euro(ges)}</div><p>Im Jahr rund ${euro(summe(aktiv.map(x => { const s = fixStufe(x, m); return s.cent * 12 / s.alle; })))}</p>
+  return `${finTabs()}<div class="held"><p>Fixkosten pro Monat</p><div class="sum">${euro(ges)}</div></div><p>Im Jahr rund ${euro(summe(aktiv.map(x => { const s = fixStufe(x, m); return s.cent * 12 / s.alle; })))}</p>
     <button class="btn" data-act="g-neu">+ Neue Fixkosten</button>
-    ${KATEGORIEN.map(k => [k, aktiv.filter(x => x.kat === k)]).filter(k => k[1].length).map(([k, l]) => `<h2>${esc(k)} · ${euro(summe(l.map(x => proMonat(fixStufe(x, m)))))}</h2>` + l.sort((a, b) => a.name.localeCompare(b.name, 'de')).map(zeile).join('')).join('') || '<p style="margin-top:18px">Noch keine Fixkosten eingetragen.</p>'}
+    ${KATEGORIEN.map(k => [k, aktiv.filter(x => x.kat === k)]).filter(k => k[1].length).map(([k, l]) => `<h2>${esc(k)} · ${euro(summe(l.map(x => proMonat(fixStufe(x, m)))))}</h2>` + l.sort((a, b) => a.name.localeCompare(b.name, 'de')).map(zeile).join('')).join('') || '<p class="nach">Noch keine Fixkosten eingetragen.</p>'}
     ${rest.length ? '<h2>Nicht aktiv</h2>' + rest.map(zeile).join('') : ''}`;
 }
 function finKlick(b) {
@@ -459,7 +528,7 @@ function finKlick(b) {
   if (a === 'g-gehalt') finTab = 'gehalt';
   if (a === 'g-neu') fixId = 'neu';
   if (a === 'g-zeig') fixId = b.dataset.id;
-  if (a === 'g-weg') { if (!confirm('Ganz löschen? Dann fehlt der Posten auch in früheren Monaten. Bei einer Kündigung lieber den letzten Monat eintragen.')) return; db.fix = db.fix.filter(y => y !== x); fixId = null; save(); }
+  if (a === 'g-weg') { if (!confirm('Ganz löschen? Dann fehlt der Posten auch in früheren Monaten. Bei einer Kündigung lieber den letzten Monat eintragen.' + (x.ziel ? ' Einzahlungen ins Vermögen, die noch nicht im eingetragenen Stand stecken, fallen auch weg.' : ''))) return; db.fix = db.fix.filter(y => y !== x); fixId = null; save(); }
   if (a === 'g-sweg') {
     if (!confirm('Diesen Betrag aus dem Verlauf löschen?')) return;
     const ohne = l => l.filter(s => s.ab !== b.dataset.id);
@@ -474,16 +543,100 @@ function finSubmit(art, f) {
   if (f.ab !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(f.ab)) return alert('Bitte einen Monat bei „Gilt ab“ wählen.');
   if (f.name !== undefined && !name) return;
   if (art === 'g-gehalt') { db.gehalt = stufeSetzen(db.gehalt, { ab: f.ab, cent }); finTab = 'konto'; finMonat = ''; }
-  if (art === 'g-neu') { db.fix.push({ id: id(), name, kat: f.kat, faellig: f.faellig, ende: '', stufen: [{ ab: f.ab, cent, alle: +f.alle }] }); fixId = null; }
+  if (art === 'g-neu') { db.fix.push({ id: id(), name, kat: f.kat, faellig: f.faellig, ziel: f.ziel || '', ende: '', stufen: [{ ab: f.ab, cent, alle: +f.alle }] }); fixId = null; }
   if (art === 'g-stufe') x.stufen = stufeSetzen(x.stufen, { ab: f.ab, cent, alle: +f.alle });
-  if (art === 'g-daten') Object.assign(x, { name, kat: f.kat, faellig: f.faellig, ende: f.ende });
+  if (art === 'g-daten') Object.assign(x, { name, kat: f.kat, faellig: f.faellig, ende: f.ende, ziel: f.ziel || '' });
+  save(); render(); scrollTo(0, 0);
+}
+
+// ---- Vermögen: Konten mit Ständen { datum, cent }; der jüngste Stand zählt ----
+let kontoId = null;
+const KONTOARTEN = { tagesgeld: 'Tagesgeld', aktien: 'Aktien', leben: 'Lebensversicherung', sonst: 'Sonstiges' };
+const standNeu = k => k.staende[k.staende.length - 1];
+const standSetzen = (l, s) => [...l.filter(y => y.datum !== s.datum), s].sort((a, b) => a.datum.localeCompare(b.datum));
+const tageAlt = d => Math.round((new Date(heute()) - new Date(d)) / 864e5);
+const vz = c => (c > 0 ? '+' : '') + euro(c);
+const farbig = c => c > 0 ? 'plus' : c < 0 ? 'minus' : '';
+// Leer: undefined, ungültig: null, sonst Cent (0 ist erlaubt)
+const centOderLeer = s => { s = (s || '').trim(); return !s ? undefined : /^[0\s,.€]+$/.test(s) ? 0 : parseBetrag(s) || null; };
+const prozent = z => z.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' %';
+// Fixkosten mit x.ziel zahlen in ein Konto ein. Gerechnet wird nur, gespeichert bleibt der echte Stand.
+// Ohne Abbuchungstag gilt der Monatserste.
+function einzahlungen(k, nach) {
+  const l = [], bis = heute();
+  db.fix.filter(x => x.ziel === k.id).forEach(x => {
+    const y = x.faellig ? x : { ...x, faellig: x.stufen[0].ab + '-01' };
+    for (let n = mNr(nach); n <= mNr(bis); n++) { const m = mAus(n), d = faelligIn(y, m); if (d && d > nach && d <= bis) l.push({ datum: d, name: x.name, cent: fixStufe(y, m).cent }); }
+  });
+  return l.sort((a, b) => a.datum.localeCompare(b.datum));
+}
+const seitStand = k => summe(einzahlungen(k, standNeu(k).datum).map(e => e.cent));
+const wertHeute = k => standNeu(k).cent + seitStand(k);
+const einGesamt = k => k.ein ? k.ein + summe(einzahlungen(k, k.einAb || standNeu(k).datum).map(e => e.cent)) : 0;
+const zielFeld = v => db.konten.length ? `<label>Fließt ins Vermögen<select name="ziel"><option value="">Nein</option>${db.konten.map(k => `<option value="${esc(k.id)}" ${k.id === v ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>` : '';
+function kontoFelder() { const a = $('#kart'); if (a) document.querySelectorAll('[data-nur]').forEach(l => { l.hidden = !l.dataset.nur.split(' ').includes(a.value); }); }
+const kontoAngaben = k => `<input name="name" placeholder="Name, z. B. Tagesgeld ING" value="${esc(k.name)}" required maxlength="60">
+  <label>Art<select name="art" id="kart">${Object.entries(KONTOARTEN).map(([a, n]) => `<option value="${a}" ${a === k.art ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  <label data-nur="tagesgeld">Zinssatz in % (optional)<input name="zins" inputmode="decimal" placeholder="z. B. 2,5" value="${k.zins ? String(k.zins).replace('.', ',') : ''}"></label>
+  <label data-nur="aktien leben sonst">Bisher eingezahlt (optional)<input name="ein" inputmode="decimal" value="${betragFeld(einGesamt(k))}"></label>
+  <label data-nur="leben">Auszahlung laut Vertrag (optional)<input name="ziel" inputmode="decimal" value="${betragFeld(k.ziel)}"></label>
+  <label data-nur="leben">Läuft bis (optional)<input name="ablauf" type="date" value="${esc(k.ablauf)}"></label>
+  <input name="notiz" placeholder="Notiz (optional)" value="${esc(k.notiz)}" maxlength="200">`;
+function kontenView() {
+  if (kontoId === 'neu') return `${pfad('k-liste', 'Vermögen')}<h1>Neues Konto</h1><form data-form="k-neu">${kontoAngaben({ name: '', art: 'tagesgeld', zins: 0, ein: 0, einAb: heute(), ziel: 0, ablauf: '', notiz: '' })}
+    <label>Aktueller Stand<input name="betrag" inputmode="decimal" placeholder="z. B. 1.500,00" required></label><label>Stand vom<input name="datum" type="date" value="${heute()}" max="${heute()}" required></label><button class="btn">Speichern</button></form>
+    <p class="nach">Bei der Lebensversicherung trägst du den aktuellen Rückkaufswert ein. Er steht in der jährlichen Mitteilung.</p>`;
+  const k = db.konten.find(k => k.id === kontoId);
+  if (k) {
+    const s = standNeu(k), v = k.staende[k.staende.length - 2], feld = (n, w) => w ? `<div class="feld"><small>${n}</small>${w}</div>` : '', neu = einzahlungen(k, s.datum), wert = wertHeute(k), eg = einGesamt(k), gew = k.ein && k.art !== 'tagesgeld' ? wert - eg : null;
+    return `${pfad('k-liste', 'Vermögen')}<h1>${esc(k.name)}</h1><div class="held"><p>${neu.length ? 'Geschätzt heute' : 'Stand vom ' + esc(datum(s.datum))}</p><div class="sum">${euro(wert)}</div></div>
+      <div class="feld"><small>Art</small>${KONTOARTEN[k.art]}</div>${neu.length ? feld('Eingetragener Stand vom ' + esc(datum(s.datum)), euro(s.cent)) + feld('Seitdem eingezahlt', '+' + euro(wert - s.cent)) : ''}${v ? feld('Seit ' + esc(datum(v.datum)), `<span class="${farbig(s.cent - v.cent)}">${vz(s.cent - v.cent)}</span>`) : ''}${gew !== null ? feld('Eingezahlt', euro(eg)) + feld('Gewinn oder Verlust', `<span class="${farbig(gew)}">${vz(gew)} (${gew > 0 ? '+' : ''}${(gew / eg * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %)</span>`) : ''}${k.art === 'tagesgeld' && k.zins ? feld('Zinssatz', prozent(k.zins) + ' · rund ' + euro(Math.round(wert * k.zins / 100)) + ' im Jahr vor Steuern') : ''}${k.art === 'leben' ? feld('Auszahlung laut Vertrag', k.ziel ? euro(k.ziel) : '') + feld('Läuft bis', k.ablauf ? esc(datum(k.ablauf)) : '') : ''}${feld('Notiz', esc(k.notiz))}
+      <details class="haupt"><summary>Stand aktualisieren</summary><form data-form="k-stand"><label>Neuer Stand<input name="betrag" inputmode="decimal" required></label><label>Stand vom<input name="datum" type="date" value="${heute()}" max="${heute()}" required></label><button class="btn">Speichern</button></form></details>
+      ${neu.length ? '<h2>Einzahlungen seit dem Stand</h2>' + [...neu].reverse().map(e => `<div class="row"><div class="grow">${esc(e.name)}<small>${esc(datum(e.datum))}</small></div><b class="plus">+${euro(e.cent)}</b></div>`).join('') : ''}<h2>Eingetragene Stände</h2>${[...k.staende].reverse().map(s => `<div class="row"><div class="grow">${esc(datum(s.datum))}</div><b>${euro(s.cent)}</b>${k.staende.length > 1 ? `<button class="del" data-act="k-sweg" data-id="${esc(s.datum)}" aria-label="Löschen">×</button>` : ''}</div>`).join('')}
+      <details><summary>Angaben bearbeiten</summary><form data-form="k-daten">${kontoAngaben(k)}<button class="btn alt">Angaben speichern</button></form></details>
+      <button class="btn alt weg" data-act="k-weg">Löschen</button>`;
+  }
+  const l = db.konten, ges = summe(l.map(wertHeute));
+  const zeile = k => { const s = standNeu(k), t = tageAlt(s.datum), plus = seitStand(k); return `<button class="item" data-act="k-zeig" data-id="${esc(k.id)}"><span>${esc(k.name)}<small>${plus ? 'Geschätzt, Stand ' : 'Stand '}${esc(datum(s.datum))}${t > 90 ? ' · veraltet' : ''}</small></span><b>${euro(s.cent + plus)}</b></button>`; };
+  return `${finTabs()}<div class="held"><p>Vermögen gesamt</p><div class="sum">${euro(ges)}</div></div><button class="btn ${l.length ? 'alt' : ''}" data-act="k-neu">+ Neues Konto</button>
+    ${l.length > 1 ? `<details class="haupt"><summary>Alle Stände aktualisieren</summary><form data-form="k-alle"><label>Stand vom<input name="datum" type="date" value="${heute()}" max="${heute()}" required></label>${l.map(k => `<label>${esc(k.name)}<input name="s-${esc(k.id)}" inputmode="decimal" placeholder="bisher ${betragFeld(wertHeute(k)) || '0,00'}"></label>`).join('')}<button class="btn">Speichern</button></form></details>` : ''}
+    ${Object.entries(KONTOARTEN).map(([a, n]) => [n, l.filter(k => k.art === a)]).filter(x => x[1].length).map(([n, x]) => `<h2>${n} · ${euro(summe(x.map(wertHeute)))}</h2>` + x.sort((a, b) => a.name.localeCompare(b.name, 'de')).map(zeile).join('')).join('') || '<p class="nach">Leg hier Tagesgeld, Aktien und Versicherungen an.</p>'}`;
+}
+function kontoKlick(b) {
+  const a = b.dataset.act, k = db.konten.find(k => k.id === kontoId);
+  if (a === 'k-liste') { finTab = 'konten'; kontoId = null; leihId = null; fixId = null; }
+  if (a === 'k-neu') kontoId = 'neu';
+  if (a === 'k-zeig') kontoId = b.dataset.id;
+  if (a === 'k-sweg') { if (!confirm('Diesen Stand löschen?')) return; k.staende = k.staende.filter(s => s.datum !== b.dataset.id); save(); return render(); }
+  if (a === 'k-weg') { if (!confirm('Konto mit allen Ständen löschen?')) return; db.konten = db.konten.filter(y => y !== k); db.fix.forEach(x => { if (x.ziel === k.id) x.ziel = ''; }); kontoId = null; save(); }
+  render(); scrollTo(0, 0);
+}
+function kontoSubmit(art, f) {
+  const k = db.konten.find(k => k.id === kontoId), fehler = n => alert('Bitte einen gültigen Betrag eingeben' + (n ? ' bei „' + n + '“' : '') + ', z. B. 1.500,00');
+  if (art === 'k-alle') {
+    const neu = db.konten.map(k => [k, centOderLeer(f['s-' + k.id])]), falsch = neu.find(x => x[1] === null);
+    if (falsch) return fehler(falsch[0].name);
+    if (neu.every(x => x[1] === undefined)) return alert('Trag mindestens einen neuen Stand ein.');
+    neu.forEach(([k, c]) => { if (c !== undefined) k.staende = standSetzen(k.staende, { datum: f.datum, cent: c }); });
+  } else if (art === 'k-stand') {
+    const c = centOderLeer(f.betrag); if (c == null) return fehler();
+    k.staende = standSetzen(k.staende, { datum: f.datum, cent: c });
+  } else {
+    const name = f.name.trim(), ein = centOderLeer(f.ein), ziel = centOderLeer(f.ziel), zins = f.zins.trim().replace(/\s*%$/, '').replace(',', '.');
+    if (!name) return;
+    if (ein === null || ziel === null) return fehler();
+    if (zins && !(/^\d{1,2}(\.\d+)?$/.test(zins))) return alert('Bitte einen gültigen Zinssatz eingeben, z. B. 2,5');
+    const daten = { name, art: f.art, zins: +zins || 0, ein: ein || 0, einAb: f.datum || heute(), ziel: ziel || 0, ablauf: f.ablauf, notiz: f.notiz.trim() };
+    if (art === 'k-daten') Object.assign(k, daten);
+    else { const c = centOderLeer(f.betrag); if (c == null) return fehler(); db.konten.push({ id: id(), ...daten, staende: [{ datum: f.datum, cent: c }] }); kontoId = null; }
+  }
   save(); render(); scrollTo(0, 0);
 }
 
 // ---- Backup-Erinnerung ----
 const BACKUP_TAGE = 14;
 function backupHinweis() {
-  const leerApp = !tresor.liste.length && !['airsoft', 'finanzen', 'verliehen', 'gehalt', 'fix'].some(k => db[k].length);
+  const leerApp = !tresor.liste.length && !['airsoft', 'finanzen', 'verliehen', 'gehalt', 'fix', 'konten'].some(k => db[k].length);
   if (leerApp || !db.geaendert) return '';
   const tage = db.backup ? Math.round((new Date(heute()) - new Date(db.backup)) / 864e5) : null;
   if (tage !== null && tage < BACKUP_TAGE) return '';
@@ -504,12 +657,12 @@ const betragFeld = c => c ? (c / 100).toFixed(2).replace('.', ',') : '';
 const SORT = {
   name: ['Name', (a, b) => a.name.localeCompare(b.name, 'de')],
   typ: ['Typ', (a, b) => a.typ.localeCompare(b.typ, 'de') || a.name.localeCompare(b.name, 'de')],
-  neu: ['Kaufdatum, neueste zuerst', (a, b) => (b.datum || '').localeCompare(a.datum || '')],
-  alt: ['Kaufdatum, älteste zuerst', (a, b) => (a.datum || '9').localeCompare(b.datum || '9')],
-  teuer: ['Gesamtkosten, höchste zuerst', (a, b) => wGesamt(b) - wGesamt(a)]
+  neu: ['Neueste zuerst', (a, b) => (b.datum || '').localeCompare(a.datum || '')],
+  alt: ['Älteste zuerst', (a, b) => (a.datum || '9').localeCompare(b.datum || '9')],
+  teuer: ['Teuerste zuerst', (a, b) => wGesamt(b) - wGesamt(a)]
 };
 function airsoftView() {
-  if (airTab === 'start') return `<h1>Airsoft</h1><div class="tiles"><button class="tile" data-act="w-pack"><b>Packliste</b><span>${packInfo()}</span></button><button class="tile" data-act="w-liste"><b>Waffen</b><span>${wAnzahl()}</span></button></div>`;
+  if (airTab === 'start') return `<h1>Airsoft</h1><div class="tiles"><button class="tile" data-act="w-pack">${ico('pack')}<b>Packliste</b><span>${packInfo()}</span></button><button class="tile" data-act="w-liste">${ico('airsoft')}<b>Waffen</b><span>${wAnzahl()}</span></button></div>`;
   if (airTab === 'form') {
     const e = tresor.entwurf;
     return `<h1>${wId ? 'Bearbeiten' : 'Neue Waffe'}</h1><form data-form="w-waffe">
@@ -525,19 +678,19 @@ function airsoftView() {
   const x = airTab === 'detail' && waffen().find(x => x.id === wId);
   if (x) return `${pfad('w-liste', 'Waffen')}<h1>${esc(x.name)}</h1>
     <div class="fotos">${x.fotos.map((f, i) => `<img src="${esc(f)}" data-voll="${i}" alt="Foto ${i + 1}">`).join('')}</div>
-    <p>Gesamtkosten</p><div class="sum">${euro(wGesamt(x))}</div>
+    <div class="held"><p>Gesamtkosten</p><div class="sum">${euro(wGesamt(x))}</div></div>
     <div class="feld"><small>Typ</small>${esc(x.typ)}</div>
     ${x.datum ? `<div class="feld"><small>Gekauft am</small>${esc(datum(x.datum))}</div>` : ''}
     <div class="feld"><small>Kaufpreis</small>${x.cent ? euro(x.cent) : 'Nicht eingetragen'}</div>
     ${x.text ? `<div class="feld"><small>Beschreibung</small>${esc(x.text)}</div>` : ''}
     <h2>Technische Änderungen${x.umbauten.length ? ' · ' + euro(umbauSumme(x)) : ''}</h2>
     ${[...x.umbauten].sort((a, b) => b.datum.localeCompare(a.datum)).map(u => `<div class="row"><div class="grow">${esc(u.text)}<small>${esc(datum(u.datum))}</small></div><b>${euro(u.cent)}</b><button class="del" data-act="w-uweg" data-id="${esc(u.id)}" aria-label="Löschen">×</button></div>`).join('') || '<p>Noch keine Änderungen.</p>'}
-    <h2>Neue Änderung</h2><form data-form="w-umbau"><input name="text" placeholder="Was? z. B. Tuning-Feder" required maxlength="120"><input name="betrag" inputmode="decimal" placeholder="Preis (optional)"><input name="datum" aria-label="Datum" type="date" value="${heute()}" required><button class="btn">Änderung hinzufügen</button></form>
-    <h2>Waffenkarte</h2><button class="btn alt" data-act="w-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="w-weg">Löschen</button>`;
+    <details class="haupt"><summary>+ Änderung eintragen</summary><form data-form="w-umbau"><input name="text" placeholder="Was? z. B. Tuning-Feder" required maxlength="120"><input name="betrag" inputmode="decimal" placeholder="Preis (optional)"><input name="datum" aria-label="Datum" type="date" value="${heute()}" required><button class="btn">Änderung hinzufügen</button></form></details>
+    <button class="btn alt" data-act="w-bearbeiten">Bearbeiten</button><button class="btn alt weg" data-act="w-weg">Löschen</button>`;
   const l = waffen().sort((SORT[db.wSort] || SORT.name)[1]);
   return `${pfad('w-start', 'Airsoft')}<h1>Waffen</h1><button class="btn" data-act="w-neu">+ Neue Waffe</button>
-    ${l.length ? `<select id="wsort" class="sort" aria-label="Sortieren">${Object.entries(SORT).map(([k, s]) => `<option value="${k}" ${k === db.wSort ? 'selected' : ''}>Sortiert nach ${s[0]}</option>`).join('')}</select>` : '<p style="margin-top:18px">Noch keine Waffe eingetragen.</p>'}
-    ${l.map(x => `<button class="item w" data-act="w-zeig" data-id="${esc(x.id)}">${x.fotos[0] ? `<img class="wbild" src="${esc(x.fotos[0])}" alt="">` : '<i class="wbild"></i>'}<span>${esc(x.name)}<small>${esc(x.typ)}${x.datum ? ' · ' + esc(datum(x.datum)) : ''}</small></span><b>${euro(wGesamt(x))}</b></button>`).join('')}
+    ${l.length ? `<label class="sort">Sortieren nach<select id="wsort">${Object.entries(SORT).map(([k, s]) => `<option value="${k}" ${k === db.wSort ? 'selected' : ''}>${s[0]}</option>`).join('')}</select></label>` : '<p class="nach">Noch keine Waffe eingetragen.</p>'}
+    ${l.map(x => `<button class="item w" data-act="w-zeig" data-id="${esc(x.id)}">${x.fotos[0] ? `<img class="wbild" src="${esc(x.fotos[0])}" alt="">` : `<div class="wbild">${ico('airsoft')}</div>`}<span>${esc(x.name)}<small>${esc(x.typ)}${x.datum ? ' · ' + esc(datum(x.datum)) : ''}</small></span><b>${euro(wGesamt(x))}</b></button>`).join('')}
     ${l.length ? `<h2>Gesamt: ${euro(l.reduce((s, x) => s + wGesamt(x), 0))}</h2>` : ''}`;
 }
 async function waffeSpeichern(x) {
@@ -597,22 +750,30 @@ const module = {
   },
   finanzen: {
     name: 'Finanzen',
-    info: () => { const w = monatsWerte(jetzt()); return (w.hatGehalt ? 'Übrig ' + euro(w.rest) : 'Ausgaben ' + euro(w.fix + w.aus)) + (offenGesamt() ? '<br>Verliehen ' + euro(offenGesamt()) : ''); },
-    view: () => ({ verliehen: verliehenView, fix: fixView, gehalt: gehaltView }[finTab] || monatView)()
+    info: () => '',
+    view: () => ({ verliehen: verliehenView, fix: fixView, gehalt: gehaltView, konten: kontenView }[finTab] || monatView)()
   },
   tresor: { name: 'Persönlich', info: () => { const n = tresor.liste.length - waffen().length; return n + (n === 1 ? ' Eintrag' : ' Einträge'); }, view: tresorView }
 };
+function startView() {
+  const h = new Date().getHours(), w = monatsWerte(jetzt()), ein = w.gehalt + w.ein, weg = w.fix + w.aus, pz = ein ? Math.round(weg / ein * 100) : 0;
+  return `<p class="datum">${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend'}</h1>${backupHinweis()}
+    <div class="tiles"><button class="tile breit" data-go="finanzen"><div class="kopf">${ico('finanzen')}<b>Finanzen</b></div>
+      <div class="sum ${w.hatGehalt && w.rest < 0 ? 'minus' : ''}">${euro(w.hatGehalt ? w.rest : weg)}</div><span>${w.hatGehalt ? 'bleiben diesen Monat übrig' : 'Ausgaben diesen Monat'}</span>
+      ${w.hatGehalt ? `<div class="balken"><i style="width:${Math.min(100, pz)}%"></i></div>` : ''}${w.hatGehalt || offenGesamt() ? `<div class="neben"><span>${w.hatGehalt ? pz + ' % verplant' : ''}</span><span>${offenGesamt() ? 'Verliehen ' + euro(offenGesamt()) : ''}</span></div>` : ''}</button>
+    ${['airsoft', 'tresor'].map(k => `<button class="tile" data-go="${k}">${ico(k)}<b>${module[k].name}</b><span>${module[k].info()}</span></button>`).join('')}</div>`;
+}
 const seiten = {
-  start: { name: 'Start', view: () => `<h1>Nick-App</h1>${backupHinweis()}<div class="tiles">${Object.entries(module).map(([k, m]) => `<button class="tile" data-go="${k}"><b>${m.name}</b><span>${m.info()}</span></button>`).join('')}</div>` },
+  start: { name: 'Start', view: startView },
   ...module,
   mehr: { name: 'Mehr', view: mehrView }
 };
 let seite = 'start';
 function render() {
-  if (!tresor.key) { $('#main').innerHTML = sperrView(); $('#nav').innerHTML = ''; $('#nav').hidden = true; return; }
+  if (!tresor.key) { $('#main').innerHTML = sperrView(); beschriften(); $('#nav').innerHTML = ''; $('#nav').hidden = true; return; }
   $('#nav').hidden = false;
-  $('#main').innerHTML = seiten[seite].view();
-  $('#nav').innerHTML = Object.entries(seiten).map(([k, s]) => `<button data-go="${k}" class="${k === seite ? 'on' : ''}">${s.name}</button>`).join('');
+  $('#main').innerHTML = seiten[seite].view(); beschriften(); kontoFelder();
+  $('#nav').innerHTML = Object.entries(seiten).map(([k, s]) => `<button data-go="${k}" class="${k === seite ? 'on' : ''}" ${k === seite ? 'aria-current="page"' : ''}>${ico(k)}<span>${s.name}</span></button>`).join('');
 }
 function parseBetrag(s) {
   s = s.replace(/[€\s]/g, '');
@@ -641,9 +802,11 @@ document.addEventListener('click', e => {
   if ((b.dataset.act || '').startsWith('t-')) return tresorKlick(b);
   if ((b.dataset.act || '').startsWith('l-')) return leihKlick(b);
   if ((b.dataset.act || '').startsWith('w-')) return waffeKlick(b);
+  if ((b.dataset.act || '').startsWith('d-')) { farbe = document.documentElement.dataset.farbe = b.dataset.act.slice(2); try { localStorage.setItem('nick-farbe', farbe); } catch (e) {} return render(); }
   if ((b.dataset.act || '').startsWith('g-')) return finKlick(b);
+  if ((b.dataset.act || '').startsWith('k-')) return kontoKlick(b);
   if (b.dataset.act === 'b-kal') { const m = mAus(mNr(jetzt()) + 1); return termin('Nick-App: Backup machen', m + '-01', 'In der Nick-App auf Mehr und dann auf Backup sichern tippen.', 'FREQ=MONTHLY;BYMONTHDAY=1'); }
-  if (b.dataset.go) { seite = b.dataset.go; leihId = null; fixId = null; finMonat = ''; if (finTab === 'gehalt') finTab = 'konto'; airZurueck(); Object.assign(tresor, { ansicht: 'liste', id: null, entwurf: null }); render(); scrollTo(0, 0); }
+  if (b.dataset.go) { seite = b.dataset.go; leihId = null; fixId = null; kontoId = null; finMonat = ''; if (finTab === 'gehalt') finTab = 'konto'; airZurueck(); Object.assign(tresor, { ansicht: 'liste', id: null, entwurf: null }); render(); scrollTo(0, 0); }
   if (b.dataset.del && confirm('Eintrag löschen?')) { const [m, i] = b.dataset.del.split(':'); db[m] = db[m].filter(x => x.id !== i); save(); render(); }
   if (b.dataset.act === 'reset') { db.airsoft.forEach(x => x.ok = false); save(); render(); }
   if (b.dataset.act === 'export') exportieren();
@@ -651,6 +814,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', async e => {
   if (e.target.dataset.check) { const x = db.airsoft.find(x => x.id === e.target.dataset.check); x.ok = e.target.checked; save(); render(); }
+  if (e.target.id === 'kart') return kontoFelder();
   if (e.target.id === 'wsort') { db.wSort = e.target.value; save(true); return render(); }
   if (e.target.id === 'tfoto' && e.target.files[0]) {
     const ziel = tresor.entwurf;
@@ -690,6 +854,7 @@ document.addEventListener('submit', e => {
   if (['leihe', 'rueck'].includes(e.target.dataset.form)) return leihSubmit(e.target.dataset.form, f);
   if (e.target.dataset.form.startsWith('w-')) return waffeSubmit(e.target, f);
   if (e.target.dataset.form.startsWith('g-')) return finSubmit(e.target.dataset.form, f);
+  if (e.target.dataset.form.startsWith('k-')) return kontoSubmit(e.target.dataset.form, f);
   const text = f.text.trim();
   if (!text) return;
   if (e.target.dataset.form === 'airsoft') db.airsoft.push({ id: id(), text, ok: false });
