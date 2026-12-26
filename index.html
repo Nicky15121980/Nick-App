@@ -1035,13 +1035,14 @@ async function ausrSubmit(form, f) {
 }
 
 // ---- Artikel importieren: eine Zeile je Artikel, Felder mit Semikolon getrennt ----
-// Bereich; Kategorie; Name; Menge; Preis pro Stück; Notiz; Montiert an
+// Bereich; Kategorie; Name; Menge; Preis pro Stück; Notiz; Montiert an; Foto (data:image/…, optional)
 let impListe = null;
 function importLesen(text) {
   const teile = [], fehler = [];
   text.split(/\r?\n/).forEach((z, nr) => {
     if (!z.trim() || z.trim().startsWith('#')) return;
-    const [b, k, name, menge, preis, notiz, an] = z.split(';').map(s => s.trim()), falsch = s => fehler.push('Zeile ' + (nr + 1) + ': ' + s);
+    const foto = (z.match(/;\s*(data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+)\s*$/) || [])[1] || '';
+    const [b, k, name, menge, preis, notiz, an] = (foto ? z.slice(0, z.lastIndexOf('data:image/')) : z).split(';').map(s => s.trim()), falsch = s => fehler.push('Zeile ' + (nr + 1) + ': ' + s);
     const bereich = /^haupt/i.test(b) ? 'koerper' : /^waffen/i.test(b) ? 'waffe' : /^(zubeh|ausr)/i.test(b) ? 'kzub' : '';
     if (!bereich) return falsch('Der Bereich „' + b.slice(0, 30) + '“ ist unbekannt.');
     if (!name) return falsch('Der Name fehlt.');
@@ -1051,7 +1052,7 @@ function importLesen(text) {
     const typ = kats(bereich).find(x => x.toLowerCase() === (k || 'Sonstiges').toLowerCase()) || k.slice(0, 40);
     const ziel = an ? basen(bereich).find(x => x.name.toLowerCase() === an.toLowerCase()) : null;
     const da = ausr(bereich).some(x => x.name.trim().toLowerCase() === name.toLowerCase()) || teile.some(x => x.bereich === bereich && x.name.toLowerCase() === name.toLowerCase());
-    teile.push({ bereich, typ, name: name.slice(0, 80), anzahl: menge ? +menge : 1, stueck: cent || 0, text: (notiz || '').slice(0, 500), an: ziel ? ziel.id : '', anText: ziel ? ' · an ' + ziel.name : an ? ' · „' + an + '“ nicht gefunden' : '', da });
+    teile.push({ bereich, typ, name: name.slice(0, 80), anzahl: menge ? +menge : 1, stueck: cent || 0, text: (notiz || '').slice(0, 500), an: ziel ? ziel.id : '', anText: ziel ? ' · an ' + ziel.name : an ? ' · „' + an + '“ nicht gefunden' : '', da, foto });
   });
   return { teile, fehler };
 }
@@ -1063,7 +1064,7 @@ function importView() {
   const { teile, fehler } = impListe;
   return `${pfad('i-zurueck', 'Liste')}<h1>${teile.length} Artikel gefunden</h1><p>Stell rechts die Menge ein und nimm den Haken weg, wenn etwas nicht rein soll.</p>
     ${fehler.length ? `<div class="hinweis"><b>Nicht lesbar</b><p>${fehler.slice(0, 8).map(esc).join('<br>')}</p></div>` : ''}
-    <form data-form="i-ok">${[['koerper', 'Hauptteile'], ['kzub', 'Zubehör Ausrüstung'], ['waffe', 'Waffenzubehör']].map(([b, n]) => { const l = teile.map((x, i) => [x, i]).filter(x => x[0].bereich === b); return l.length ? `<div class="wahl"><p>${n}</p>${l.map(([x, i]) => `<div class="row"><label><input type="checkbox" name="i" value="${i}" ${x.da ? '' : 'checked'}><div class="grow">${esc(x.name)}<small>${esc(x.typ)} · ${euro(x.stueck)}${esc(x.anText)}${x.da ? ' · <span class="minus">gibt es schon</span>' : ''}</small></div></label><input type="number" name="n${i}" aria-label="Menge" inputmode="numeric" min="0" max="999" value="${x.anzahl}"></div>`).join('')}</div>` : ''; }).join('')}
+    <form data-form="i-ok">${[['koerper', 'Hauptteile'], ['kzub', 'Zubehör Ausrüstung'], ['waffe', 'Waffenzubehör']].map(([b, n]) => { const l = teile.map((x, i) => [x, i]).filter(x => x[0].bereich === b); return l.length ? `<div class="wahl"><p>${n}</p>${l.map(([x, i]) => `<div class="row"><label><input type="checkbox" name="i" value="${i}" ${x.da ? '' : 'checked'}>${x.foto ? `<img class="wbild" src="${esc(x.foto)}" alt="">` : ''}<div class="grow">${esc(x.name)}<small>${esc(x.typ)} · ${euro(x.stueck)}${esc(x.anText)}${x.da ? ' · <span class="minus">gibt es schon</span>' : ''}</small></div></label><input type="number" name="n${i}" aria-label="Menge" inputmode="numeric" min="0" max="999" value="${x.anzahl}"></div>`).join('')}</div>` : ''; }).join('')}
     ${teile.length ? '<button class="btn">Übernehmen</button>' : ''}</form>`;
 }
 function importKlick(b) {
@@ -1124,7 +1125,7 @@ async function importSubmit(form, f) {
   if (!wahl.length) return alert('Hak mindestens einen Artikel an.');
   knopf.disabled = true;
   try {
-    await vieleSpeichern(wahl.map(([x, n]) => ({ id: id(), art: 'ausr', bereich: x.bereich, name: x.name, typ: x.typ, anzahl: n, stueck: x.stueck, waffen: [], montiert: x.an && n ? { [x.an]: 1 } : {}, datum: '', text: x.text, fotos: [] })));
+    await vieleSpeichern(wahl.map(([x, n]) => ({ id: id(), art: 'ausr', bereich: x.bereich, name: x.name, typ: x.typ, anzahl: n, stueck: x.stueck, waffen: [], montiert: x.an && n ? { [x.an]: 1 } : {}, datum: '', text: x.text, fotos: x.foto ? [x.foto] : [] })));
     eBereich = ['kzub', 'waffe', 'koerper'].find(b => wahl.some(([x]) => x.bereich === b)); impListe = null; airTab = 'ausr'; render(); scrollTo(0, 0);
     alert(wahl.length + ' Artikel übernommen.');
   } catch (e) { alert('Das hat nicht geklappt. Es wurde nichts übernommen.'); }
